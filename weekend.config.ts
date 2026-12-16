@@ -1,0 +1,29 @@
+import { defineWeekend } from "./lib/weekend";
+
+// ─────────────────────────────────────────────────────────────
+//  Everything that makes this weekend yours starts here.
+//  This file is public if your repository is public: keep private
+//  addresses and guest names out of it.
+// ─────────────────────────────────────────────────────────────
+
+export const weekend = defineWeekend({
+  name: "Flower Weekend",
+  emoji: "🌸",
+  tagline: "Un week-end entre amis, au milieu des fleurs",
+
+  // First moment of the event, with its UTC offset (+02:00 in summer in France).
+  startsAt: "2027-06-18T19:00:00+02:00",
+  timeZone: "Europe/Paris",
+  days: 3,
+
+  place: {
+    name: "Le Grand Pré",
+    address: "Bourges, France",
+    lat: 47.081,
+    lng: 2.3988,
+    // Added to departure addresses that do not name a country.
+    country: "France",
+  },
+
+  dressCode: "Tenue fleurie exigée : fleurs, pétales, ambiance jardin",
+});

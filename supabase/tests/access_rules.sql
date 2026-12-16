@@ -1,0 +1,183 @@
+-- Checks who can read and change what. Changes nothing: it rolls back at the end.
+-- Run against a LOCAL database only:
+--   psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/access_rules.sql
+begin;
+
+create schema t;
+grant usage on schema t to anon, authenticated;
+
+create function t.act_as(who uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', who)::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+create function t.signed_out() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'anon', true);
+end $$;
+-- a query returns exactly n rows, or a change touches exactly n rows
+create function t.rows(label text, n int, q text) returns void language plpgsql as $$
+declare got int;
+begin
+  execute q; get diagnostics got = row_count;
+  if got <> n then raise exception 'FAILED: % (expected %, got %)', label, n, got; end if;
+  raise notice 'ok  %', label;
+end $$;
+create function t.fails(label text, expected text, q text) returns void language plpgsql as $$
+begin
+  begin execute q;
+  exception when others then
+    if sqlerrm not ilike '%' || expected || '%' then
+      raise exception 'FAILED: % (wrong error: %)', label, sqlerrm; end if;
+    raise notice 'ok  %', label; return;
+  end;
+  raise exception 'FAILED: % (it was allowed)', label;
+end $$;
+create function t.yes(label text, v boolean) returns void language plpgsql as $$
+begin
+  if v is not true then raise exception 'FAILED: %', label; end if;
+  raise notice 'ok  %', label;
+end $$;
+
+-- a = admin, b and c = guests, d = signed up without the invite code
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'admin@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'bea@example.com'),
+  ('00000000-0000-0000-0000-00000000000c', 'cleo@example.com'),
+  ('00000000-0000-0000-0000-00000000000d', 'stranger@example.com');
+
+-- ---------- invite code ----------
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.yes('nobody can join before a code is set', not public.join_weekend('', 'Alex'));
+reset role;
+select t.fails('short invite codes are refused', 'at least 10', $$select private.set_invite_code('short')$$);
+select private.set_invite_code('sunny-meadow-42');
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.yes('right code lets you in', public.join_weekend(' sunny-meadow-42 ', 'Alex'));
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.yes('guest b joins', public.join_weekend('sunny-meadow-42', 'Bea'));
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.yes('guest c joins', public.join_weekend('sunny-meadow-42', 'Cleo'));
+select t.act_as('00000000-0000-0000-0000-00000000000d');
+select t.yes('wrong code is refused', not public.join_weekend('wrong-code-123', 'Dan'));
+reset role;
+select private.make_admin('ADMIN@example.com');
+select t.fails('a non-guest cannot be made admin', 'Sign up', $$select private.make_admin('stranger@example.com')$$);
+
+insert into public.announcements (id, message) values ('10000000-0000-0000-0000-000000000001', 'Hello');
+insert into public.artists (name, photo_path, revealed, display_order) values ('DJ Open', 'x.png', true, 1), ('DJ Secret', 'y.png', false, 2);
+insert into public.schedule_items (day_index, activity) values (0, 'Opening');
+insert into public.teams (id, name, color) values ('20000000-0000-0000-0000-000000000001', 'Reds', 'red');
+insert into public.score_categories (id, label) values ('30000000-0000-0000-0000-000000000001', 'Quiz');
+insert into public.score_entries (team_id, category_id, points) values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 5);
+
+-- ---------- signed-out visitor: nothing, on every table ----------
+do $$
+declare r record;
+begin
+  for r in select tablename from pg_tables where schemaname = 'public' loop
+    perform t.signed_out();
+    perform t.fails('signed out cannot read ' || r.tablename, 'permission denied', 'select 1 from public.' || r.tablename);
+    perform set_config('role', 'none', true);
+    perform t.yes('rules are switched on for ' || r.tablename,
+      (select relrowsecurity from pg_class where oid = ('public.' || r.tablename)::regclass));
+  end loop;
+end $$;
+select t.signed_out();
+select t.fails('signed out cannot join', 'permission denied', $$select public.join_weekend('sunny-meadow-42', 'X')$$);
+select t.fails('signed out cannot read the line-up', 'permission denied', $$select * from public.lineup()$$);
+
+-- ---------- account without the code: sees no rows, on every table ----------
+reset role;
+do $$
+declare r record;
+begin
+  for r in select tablename from pg_tables where schemaname = 'public' loop
+    perform t.act_as('00000000-0000-0000-0000-00000000000d');
+    perform t.rows('without a code, no rows from ' || r.tablename, 0, 'select 1 from public.' || r.tablename);
+    perform set_config('role', 'none', true);
+  end loop;
+end $$;
+select t.act_as('00000000-0000-0000-0000-00000000000d');
+select t.rows('without a code, empty line-up', 0, 'select * from public.lineup()');
+select t.fails('cannot create a guest row directly', 'row-level security', $$insert into public.guests (id, name) values ('00000000-0000-0000-0000-00000000000d', 'Dan')$$);
+select t.fails('cannot add a car', 'violates', $$insert into public.cars (driver_id, seats, address, departs_at) values ('00000000-0000-0000-0000-00000000000d', 3, 'Paris', now())$$);
+
+-- ---------- guest ----------
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.rows('guest sees the guest list', 3, 'select * from public.guests');
+select t.rows('guest edits own profile', 1, $$update public.guests set diets = '{no-pork}' where id = auth.uid()$$);
+select t.rows('guest cannot edit someone else', 0, $$update public.guests set name = 'Hacked' where name = 'Cleo'$$);
+select t.rows('guest cannot remove someone else', 0, $$delete from public.guests where name = 'Cleo'$$);
+select t.fails('guest cannot make themselves admin', 'row-level security', $$insert into public.admins (guest_id) values (auth.uid())$$);
+select t.fails('guest cannot call make_admin', 'permission denied', $$select private.make_admin('bea@example.com')$$);
+select t.fails('guest cannot read the invite code', 'permission denied', $$select * from private.invite$$);
+select t.rows('guest sets attendance', 1, $$insert into public.attendance values (auth.uid(), 'friday-evening')$$);
+select t.fails('guest cannot set attendance for others', 'row-level security', $$insert into public.attendance values ('00000000-0000-0000-0000-00000000000c', 'friday-evening')$$);
+select t.fails('guest cannot post news', 'row-level security', $$insert into public.announcements (message) values ('spam')$$);
+select t.rows('guest cannot edit news', 0, $$update public.announcements set message = 'spam'$$);
+select t.rows('guest reacts', 1, $$insert into public.announcement_reactions values ('10000000-0000-0000-0000-000000000001', auth.uid(), '🎉')$$);
+select t.fails('same reaction counts once', 'duplicate', $$insert into public.announcement_reactions values ('10000000-0000-0000-0000-000000000001', auth.uid(), '🎉')$$);
+select t.rows('hidden artist shows as an empty card', 1, 'select * from public.lineup() where not revealed and name is null and photo_path is null');
+select t.rows('revealed artist shows', 1, $$select * from public.lineup() where name = 'DJ Open'$$);
+select t.rows('guest cannot read the artists table', 0, 'select * from public.artists');
+select t.rows('planning is hidden at first', 0, 'select * from public.schedule_items');
+select t.rows('scores are open at first', 1, 'select * from public.score_entries');
+select t.fails('guest cannot add points', 'row-level security', $$insert into public.score_entries (team_id, category_id, points) values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 99)$$);
+select t.rows('guest cannot open planning', 0, $$update public.visibility set visible = true$$);
+
+-- ---------- cars ----------
+select t.rows('guest adds a one-seat car', 1, $$insert into public.cars (id, driver_id, seats, address, departs_at) values ('40000000-0000-0000-0000-000000000001', auth.uid(), 1, 'Lyon', now())$$);
+select t.fails('driver cannot join own car', 'driver_cannot_join', $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.rows('another guest joins', 1, $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.rows('a passenger cannot edit the car', 0, $$update public.cars set seats = 9$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.fails('a full car refuses more people', 'car_full', $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.rows('admin can edit any car', 1, $$update public.cars set seats = 2$$);
+select t.rows('admin takes the new seat', 1, $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.fails('seats cannot drop below passengers', 'too_many_passengers', $$update public.cars set seats = 1$$);
+select t.rows('admin can remove a passenger', 1, $$delete from public.car_passengers where guest_id <> auth.uid()$$);
+
+-- ---------- sleeping ----------
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.rows('guest adds a tent for two', 1, $$insert into public.sleeping_places (id, host_id, name, kind, capacity) values ('50000000-0000-0000-0000-000000000001', auth.uid(), 'Blue tent', 'tent', 2)$$);
+select t.rows('the host is placed in it', 1, $$select * from public.sleeping_guests where guest_id = auth.uid()$$);
+select t.fails('guest cannot add a room', 'row-level security', $$insert into public.sleeping_places (host_id, name, kind, capacity) values (auth.uid(), 'Suite', 'room', 2)$$);
+select t.fails('guest cannot turn a tent into a room', 'row-level security', $$update public.sleeping_places set kind = 'room'$$);
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.rows('second person fits', 1, $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.fails('third person does not', 'place_full', $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.rows('admin adds a room for others', 1, $$insert into public.sleeping_places (id, host_id, name, kind, capacity, host_sleeps_here) values ('50000000-0000-0000-0000-000000000002', auth.uid(), 'Room 1', 'room', 2, false)$$);
+select t.rows('admin is not placed in that room', 0, $$select * from public.sleeping_guests where place_id = '50000000-0000-0000-0000-000000000002'$$);
+
+-- ---------- admin ----------
+select t.rows('admin sees hidden artists', 1, $$select * from public.lineup() where name = 'DJ Secret'$$);
+select t.rows('admin sees hidden planning', 1, 'select * from public.schedule_items');
+select t.rows('admin opens planning, closes scores', 2, 'update public.visibility set visible = not visible');
+select t.rows('admin adds a team', 1, $$insert into public.teams (name, color) values ('Blues', 'blue')$$);
+insert into public.tournament_pairs (id, name, team_id) values
+  ('60000000-0000-0000-0000-000000000001', 'A', '20000000-0000-0000-0000-000000000001'),
+  ('60000000-0000-0000-0000-000000000002', 'B', '20000000-0000-0000-0000-000000000001');
+select t.fails('a knockout match cannot be a draw', 'check constraint', $$insert into public.tournament_matches (pair1_id, pair2_id, round, completed) values ('60000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', 'final', true)$$);
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.rows('planning is now open to guests', 1, 'select * from public.schedule_items');
+select t.rows('scores are now closed to guests', 0, 'select * from public.score_entries');
+
+-- ---------- photos ----------
+select t.fails('guest cannot upload photos', 'row-level security', $$insert into storage.objects (bucket_id, name) values ('photos', 'x.png')$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.rows('admin can upload photos', 1, $$insert into storage.objects (bucket_id, name) values ('photos', 'x.png')$$);
+
+-- ---------- leaving ----------
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.rows('guest can leave', 1, 'delete from public.guests where id = auth.uid()');
+reset role;
+select t.rows('their car goes with them', 0, 'select * from public.cars');
+select t.rows('their reactions go with them', 0, 'select * from public.announcement_reactions');
+delete from auth.users where email = 'cleo@example.com';
+select t.rows('deleting an account deletes the guest', 0, $$select * from public.guests where name = 'Cleo'$$);
+
+rollback;

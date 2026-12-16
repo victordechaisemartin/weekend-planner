@@ -1,0 +1,33 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import "./globals.css";
+import BottomNav from "@/components/layout/BottomNav";
+import { weekend } from "@/weekend.config";
+
+const lilitaOne = localFont({
+  src: "./fonts/LilitaOne.woff2",
+  weight: "400",
+  variable: "--font-lilita",
+});
+
+const title = `${weekend.name} ${weekend.emoji}`;
+
+export const metadata: Metadata = {
+  title,
+  description: weekend.tagline,
+  icons: { apple: "/icon-192.png" },
+  appleWebApp: { statusBarStyle: "default", title },
+};
+
+export const viewport: Viewport = { themeColor: "#F4A7B9" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr" className={lilitaOne.variable}>
+      <body className="antialiased bg-cream text-charcoal">
+        <main className="max-w-lg mx-auto min-h-screen pb-16">{children}</main>
+        <BottomNav />
+      </body>
+    </html>
+  );
+}

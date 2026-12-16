@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+
+# builds
+/.next/
+/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# keys: only the example file may be shared
+.env*
+!.env.example
+*.pem
+
+# exports that may hold guest details
+*.csv
+*.xlsx
+
+# tools
+.DS_Store
+.vercel
+/coverage
+/supabase/.temp
+/supabase/.branches
+npm-debug.log*
