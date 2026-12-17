@@ -536,3 +536,45 @@ describe("demo storage", () => {
     expect((await source.news.list())[1].reactions[1].mine).toBe(true);
   });
 });
+
+describe("demo site map", () => {
+  const pin = { name: " Bar ", emoji: "", x: 0.2, y: 1, color: "#F9E2AE", highlighted: false };
+
+  it("shows the example to everyone, but only admins change it", async () => {
+    const { source } = open();
+    const { picture, pins } = await source.siteMap.get();
+    expect(picture).toEqual({ url: "/site-map.svg", width: 9355, height: 6616 });
+    expect(pins.map((p) => p.name)).toContain("Scène");
+    const refused = { code: "not_allowed" };
+    await expect(source.siteMap.setPicture(null)).rejects.toMatchObject(refused);
+    await expect(source.siteMap.addPin(pin)).rejects.toMatchObject(refused);
+    await expect(source.siteMap.updatePin("stage", pin)).rejects.toMatchObject(refused);
+    await expect(source.siteMap.removePin("stage")).rejects.toMatchObject(refused);
+  });
+
+  it("lets an admin place, move and remove pins", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    const bar = async () => (await source.siteMap.get()).pins.find((p) => p.name === "Bar");
+    await source.siteMap.addPin(pin);
+    const added = (await bar())!;
+    expect(added).toMatchObject({ emoji: "📍", x: 0.2, y: 1 });
+    await source.siteMap.updatePin(added.id, { ...added, x: 0.7 });
+    expect(await bar()).toMatchObject({ id: added.id, x: 0.7 });
+    await source.siteMap.removePin(added.id);
+    expect(await bar()).toBeUndefined();
+    await expect(source.siteMap.removePin(added.id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(source.siteMap.addPin({ ...pin, x: 1.2 })).rejects.toMatchObject({ code: "invalid" });
+    await expect(source.siteMap.addPin({ ...pin, y: NaN })).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("keeps the pins when the picture changes or goes", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    const file = new Blob(["x"], { type: "image/webp" });
+    await source.siteMap.setPicture({ file, width: 3, height: 2 });
+    expect((await source.siteMap.get()).picture).toEqual({ url: "data:image/webp;base64,eA==", width: 3, height: 2 });
+    await source.siteMap.setPicture(null);
+    expect(await source.siteMap.get()).toMatchObject({ picture: null, pins: { length: 6 } });
+  });
+});

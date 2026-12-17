@@ -247,6 +247,34 @@ select t.fails('guest cannot upload photos', 'row-level security', $$insert into
 select t.act_as('00000000-0000-0000-0000-00000000000a');
 select t.rows('admin can upload photos', 1, $$insert into storage.objects (bucket_id, name) values ('photos', 'x.png')$$);
 
+-- ---------- site map ----------
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.fails('guest cannot choose the site map', 'row-level security', $$insert into public.site_map (picture_path, width, height) values ('site-map/x.webp', 4, 3)$$);
+select t.fails('guest cannot add a pin', 'row-level security', $$insert into public.map_pins (name, x, y) values ('Bar', 0.5, 0.5)$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.rows('admin chooses the site map', 1, $$insert into public.site_map (only_row, picture_path, width, height) values (true, 'site-map/x.webp', 4, 3) on conflict (only_row) do update set picture_path = excluded.picture_path, width = excluded.width, height = excluded.height$$);
+select t.rows('admin changes it', 1, $$insert into public.site_map (only_row, picture_path, width, height) values (true, 'site-map/y.webp', 8, 6) on conflict (only_row) do update set picture_path = excluded.picture_path, width = excluded.width, height = excluded.height$$);
+select t.fails('there is only one site map', 'violates check constraint', $$insert into public.site_map (only_row, picture_path, width, height) values (false, 'site-map/z.webp', 4, 3)$$);
+select t.rows('admin adds a pin', 1, $$insert into public.map_pins (name, x, y) values ('Bar', 0.5, 1)$$);
+select t.fails('a pin stays on the picture', 'violates check constraint', $$insert into public.map_pins (name, x, y) values ('Bar', 0.5, 1.1)$$);
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.rows('guests see the site map', 1, $$select * from public.site_map where picture_path = 'site-map/y.webp'$$);
+select t.rows('guests see the pins', 1, 'select * from public.map_pins');
+select t.rows('guest cannot change the site map', 0, $$update public.site_map set picture_path = 'bad'$$);
+select t.rows('guest cannot remove the site map', 0, 'delete from public.site_map');
+select t.rows('guest cannot move a pin', 0, 'update public.map_pins set x = 0');
+select t.rows('guest cannot delete a pin', 0, 'delete from public.map_pins');
+select t.act_as('00000000-0000-0000-0000-00000000000d');
+select t.rows('a stranger does not see the site map', 0, 'select * from public.site_map');
+select t.rows('a stranger does not see the pins', 0, 'select * from public.map_pins');
+select t.signed_out();
+select t.fails('nothing without an account', 'permission denied', 'select * from public.site_map');
+reset role;
+select t.rows('the site map reaches every screen', 2, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('site_map', 'map_pins')$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.rows('admin removes a pin', 1, 'delete from public.map_pins');
+select t.rows('admin removes the picture', 1, 'delete from public.site_map');
+
 -- ---------- leaving ----------
 select t.act_as('00000000-0000-0000-0000-00000000000b');
 select t.rows('guest can leave', 1, 'delete from public.guests where id = auth.uid()');

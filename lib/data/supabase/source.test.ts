@@ -516,3 +516,78 @@ describe("supabase account", () => {
     expect(calls[0]).toMatchObject({ path: expect.stringMatching(/^otp/), body: { create_user: false } });
   });
 });
+
+describe("supabase guest list", () => {
+  it("reads every answer for the admin pages", async () => {
+    const { source, calls } = open(() => ({
+      body: [{
+        id: "1", name: "Ana", diets: ["lactose"], beer_level: 1, wine_level: 0, spirits_level: 3, snores: true,
+        attendance: [{ moment: "day-0-evening" }],
+      }],
+    }));
+    expect(await source.attendance.list()).toEqual([
+      { id: "1", name: "Ana", diets: ["lactose"], beer: 1, wine: 0, spirits: 3, snores: true, moments: ["day-0-evening"] },
+    ]);
+    expect(calls[0].path).toContain("select=id,name,diets,beer_level,wine_level,spirits_level,snores,attendance(moment)");
+  });
+});
+
+describe("supabase site map", () => {
+  const file = new Blob(["x"], { type: "image/webp" });
+  const saved = { picture_path: "site-map/old.webp", width: 4, height: 3 };
+  const short = (c: { method: string; path: string }) => `${c.method} ${c.path.replace(/[0-9a-f-]{36}/, "<random>").split("?")[0]}`;
+
+  it("reads the picture and its pins", async () => {
+    const { source } = open((path) => ({ body: path.startsWith("site_map") ? saved : [{ id: "1", name: "Bar" }] }));
+    expect(await source.siteMap.get()).toEqual({
+      picture: { url: "http://supabase.test/storage/v1/object/public/photos/site-map/old.webp", width: 4, height: 3 },
+      pins: [{ id: "1", name: "Bar" }],
+    });
+  });
+
+  it("works before an admin has chosen a picture", async () => {
+    const { source } = open((path) => ({ body: path.startsWith("site_map") ? null : [] }));
+    expect(await source.siteMap.get()).toEqual({ picture: null, pins: [] });
+  });
+
+  it("saves a new picture before it deletes the old file", async () => {
+    const { source, calls } = open((_, method) => (method === "GET" ? { body: saved } : { body: {} }));
+    await source.siteMap.setPicture({ file, width: 40, height: 30 });
+    expect(calls.map(short)).toEqual([
+      "GET site_map",
+      "POST /storage/v1/object/photos/site-map/<random>.webp",
+      "POST site_map",
+      "DELETE /storage/v1/object/photos",
+    ]);
+    expect(calls[2].body).toMatchObject({ only_row: true, width: 40, height: 30 });
+    expect(calls[3].body).toEqual({ prefixes: ["site-map/old.webp"] });
+  });
+
+  it("cleans up after a refusal, and keeps the old picture", async () => {
+    const { source, calls } = open((path, method) => {
+      if (method === "GET") return { body: saved };
+      if (method === "POST" && path.startsWith("site_map")) {
+        return { status: 403, body: { code: "42501", message: "row-level security" } };
+      }
+      return { body: {} };
+    });
+    await expect(source.siteMap.setPicture({ file, width: 1, height: 1 })).rejects.toMatchObject({ code: "not_allowed" });
+    const deleted = calls.filter((c) => c.method === "DELETE").map((c) => JSON.stringify(c.body));
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0]).not.toContain("old.webp");
+  });
+
+  it("does not delete the file when a guest may not remove the picture", async () => {
+    const { source, calls } = open((_, method) => ({ body: method === "GET" ? saved : [] }));
+    await expect(source.siteMap.setPicture(null)).rejects.toMatchObject({ code: "not_allowed" });
+    expect(calls.map(short)).toEqual(["GET site_map", "DELETE site_map"]);
+  });
+
+  it("sends a pin with the columns of the database only", async () => {
+    const { source, calls } = open(() => ({ status: 201 }));
+    const draft = { id: "x", name: " Bar ", emoji: "🍹", x: 0.5, y: 0.25, color: "#F4A7B9", highlighted: true };
+    await source.siteMap.addPin(draft);
+    expect(calls[0]).toMatchObject({ method: "POST", path: "map_pins" });
+    expect(calls[0].body).toEqual({ name: "Bar", emoji: "🍹", x: 0.5, y: 0.25, color: "#F4A7B9", highlighted: true });
+  });
+});

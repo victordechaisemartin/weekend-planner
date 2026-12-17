@@ -143,7 +143,7 @@ function ShowAll({ points }: { points: [number, number][] }) {
   const map = useMap();
   const key = JSON.stringify(points);
   useEffect(() => {
-    map.fitBounds(L.latLngBounds(JSON.parse(key)), { paddingTopLeft: [50, 60], paddingBottomRight: [50, 45], maxZoom: 10 });
+    map.fitBounds(L.latLngBounds(JSON.parse(key)), { paddingTopLeft: [50, 60], paddingBottomRight: [50, 45], maxZoom: 10, animate: false });
   }, [map, key]);
   return null;
 }

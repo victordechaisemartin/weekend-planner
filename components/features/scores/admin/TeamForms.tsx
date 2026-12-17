@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAction } from "@/components/features/account/useAction";
 import { FormError, RadioChips, SubmitButton, TextField } from "@/components/ui/form";
+import NameAndEmoji from "@/components/ui/NameAndEmoji";
 import Sheet from "@/components/ui/Sheet";
 import {
   GAME_NAME_MAX,
@@ -41,6 +42,7 @@ export function TeamForm({ item, onSave, onClose }: Props<Team, TeamDraft>) {
         <NameAndEmoji
           name={name}
           emoji={emoji}
+          maxLength={GAME_NAME_MAX}
           example={t.scores.teamExample}
           missing={checked && !name.trim()}
           onName={setName}
@@ -89,6 +91,7 @@ export function CategoryForm({ item, onSave, onClose }: Props<Category, Category
         <NameAndEmoji
           name={label}
           emoji={emoji}
+          maxLength={GAME_NAME_MAX}
           example={t.scores.categoryExample}
           missing={checked && !label.trim()}
           onName={setLabel}
@@ -106,48 +109,5 @@ export function CategoryForm({ item, onSave, onClose }: Props<Category, Category
         <SubmitButton disabled={busy}>{busy ? t.scores.saving : t.scores.save}</SubmitButton>
       </form>
     </Sheet>
-  );
-}
-
-function NameAndEmoji({
-  name,
-  emoji,
-  example,
-  missing,
-  onName,
-  onEmoji,
-}: {
-  name: string;
-  emoji: string;
-  example: string;
-  missing: boolean;
-  onName: (name: string) => void;
-  onEmoji: (emoji: string) => void;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <TextField
-          label={t.scores.name}
-          placeholder={example}
-          maxLength={GAME_NAME_MAX}
-          autoComplete="off"
-          value={name}
-          onChange={(e) => onName(e.target.value)}
-          error={missing ? t.scores.nameMissing : undefined}
-        />
-      </div>
-      <div className="w-20 shrink-0">
-        <TextField
-          label={t.scores.emoji}
-          placeholder="🌻"
-          maxLength={8}
-          autoComplete="off"
-          value={emoji}
-          onChange={(e) => onEmoji(e.target.value)}
-          className="text-center"
-        />
-      </div>
-    </div>
   );
 }

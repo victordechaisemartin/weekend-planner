@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { data, type ReactionEmoji } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
 import { explain, t } from "@/lib/i18n";
+import { isOn } from "@/lib/routes";
 
 export default function AnnouncementsPage() {
   const { isAdmin } = useSession();
@@ -48,11 +49,13 @@ export default function AnnouncementsPage() {
 
         <div className="flex gap-3">
           <Stat value={counts.value?.guests} label={t.news.guests} />
-          <Stat
-            value={counts.value?.cars}
-            label={t.news.cars}
-            detail={counts.value && `(${t.news.freeSeats(counts.value.freeSeats)})`}
-          />
+          {isOn("/cars") && (
+            <Stat
+              value={counts.value?.cars}
+              label={t.news.cars}
+              detail={counts.value && `(${t.news.freeSeats(counts.value.freeSeats)})`}
+            />
+          )}
         </div>
 
         {news.value === null && !news.failed && (

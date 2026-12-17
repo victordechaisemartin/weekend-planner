@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { ADMIN_HOME } from "@/lib/routes";
 
 export default function AdminPage() {
-  redirect("/admin/announcements");
+  redirect(ADMIN_HOME);
 }

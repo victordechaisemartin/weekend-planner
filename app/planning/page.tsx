@@ -14,6 +14,8 @@ import { weekend } from "@/weekend.config";
 
 type Tab = "lineup" | "planning";
 
+const hasPlanning = weekend.pages.includes("planning");
+
 export default function PlanningPage() {
   const { isAdmin } = useSession();
   const planning = useLive(data.planning.get, data.planning.subscribe);
@@ -27,7 +29,7 @@ export default function PlanningPage() {
     <div className="min-h-screen bg-cream pb-10">
       <PosterHeader />
 
-      {weekend.lineup && (
+      {weekend.lineup && hasPlanning && (
         <div className="px-4 py-3">
           <Tabs
             value={tab}

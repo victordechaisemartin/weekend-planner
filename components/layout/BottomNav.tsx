@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { t } from "@/lib/i18n";
-import { isReady, JOIN } from "@/lib/routes";
+import { isOn, JOIN } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { weekend } from "@/weekend.config";
 
 const navItems = [
   {
@@ -19,7 +20,7 @@ const navItems = [
   },
   {
     href: "/planning",
-    label: t.nav.planning,
+    label: weekend.pages.includes("planning") || !weekend.lineup ? t.nav.planning : weekend.lineup.title,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M9 18V5l12-2v13" stroke="currentColor" />
@@ -83,7 +84,7 @@ const navItems = [
       </svg>
     ),
   },
-];
+].filter(({ href }) => isOn(href));
 
 const itemCls =
   "flex flex-col items-center gap-0.5 py-1.5 mx-0.5 rounded-2xl " +
@@ -104,25 +105,17 @@ export default function BottomNav() {
           const active = pathname.startsWith(href);
           return (
             <li key={href} className="flex-1">
-              {isReady(href) ? (
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    itemCls,
-                    active ? "text-charcoal bg-pink/30" : "text-charcoal/60 hover:text-charcoal"
-                  )}
-                >
-                  {icon}
-                  {label}
-                </Link>
-              ) : (
-                <span title={t.common.comingSoon} className={cn(itemCls, "text-charcoal/25")}>
-                  {icon}
-                  {label}
-                  <span className="sr-only"> ({t.common.comingSoon})</span>
-                </span>
-              )}
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  itemCls,
+                  active ? "text-charcoal bg-pink/30" : "text-charcoal/60 hover:text-charcoal"
+                )}
+              >
+                {icon}
+                {label}
+              </Link>
             </li>
           );
         })}

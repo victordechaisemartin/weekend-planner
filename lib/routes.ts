@@ -1,33 +1,39 @@
 import type { Mode } from "./env";
+import type { WeekendConfig } from "./weekend";
+import { weekend } from "@/weekend.config";
 
 export const HOME = "/announcements";
+export const ADMIN_HOME = "/admin/dashboard";
 
-/**
- * Pages that go through the data layer. The others still expect the old
- * database, so nobody is sent to them. Add a page here once it is converted.
- */
-const READY_PAGES = [
-  "/announcements",
-  "/cars",
-  "/map",
-  "/planning",
-  "/profile",
-  "/scores",
-  "/sleeping",
-  "/admin/announcements",
-  "/admin/lineup",
-  "/admin/planning",
-  "/admin/presence",
-  "/admin/scores",
-];
+/** The pages that exist with these settings. The others send visitors to HOME. */
+export function pagesOf({ pages, lineup }: Pick<WeekendConfig, "pages" | "lineup">): string[] {
+  const has = (page: (typeof pages)[number]) => pages.includes(page);
+  const when = (on: unknown, ...paths: string[]) => (on ? paths : []);
+  return [
+    HOME,
+    "/profile",
+    ADMIN_HOME,
+    "/admin/announcements",
+    "/admin/guests",
+    "/admin/presence",
+    ...when(has("planning"), "/planning", "/admin/planning"),
+    ...when(lineup, "/planning", "/admin/lineup"),
+    ...when(has("scores"), "/scores", "/admin/scores"),
+    ...when(has("cars"), "/cars", "/map"),
+    ...when(has("sleeping"), "/sleeping"),
+    ...when(has("siteMap"), "/map", "/admin/map"),
+  ];
+}
+
+const PAGES = pagesOf(weekend);
 
 /** Where someone with an account enters the invite code. The demo has no accounts. */
 export const JOIN = "/join";
 /** Where a new guest lands after joining */
 export const WELCOME = "/profile";
 
-export function isReady(path: string): boolean {
-  return READY_PAGES.includes(path);
+export function isOn(path: string): boolean {
+  return PAGES.includes(path);
 }
 
 /** Where to send a visitor instead of `path`, or null to let them through. */
@@ -40,6 +46,6 @@ export function redirectFor(mode: Mode, path: string, signedIn: boolean): string
     if (isAuthPage) return path === "/auth" ? HOME : null;
     if (path === JOIN) return null;
   }
-  if (isReady(path)) return null;
-  return path === "/admin" ? "/admin/announcements" : HOME;
+  if (isOn(path)) return null;
+  return path === "/admin" ? ADMIN_HOME : HOME;
 }

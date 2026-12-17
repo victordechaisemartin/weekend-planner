@@ -3,8 +3,8 @@
 A template app to organise a weekend with friends: news, planning, line-up, carpooling, sleeping
 places, maps, scores, a tournament and bingo. Made for phones first.
 
-> **Work in progress.** News, planning, line-up, scores, tournament, bingo, profile, attendance,
-> cars, bikes, the travel map and sleeping places are ready. The other pages are greyed out until they are connected to the new database. See [Status](#status).
+> **Work in progress.** Every page works, in the demo and with a database. The guide for a real
+> weekend is still to come. See [Status](#status).
 
 ## Try the demo
 
@@ -29,8 +29,10 @@ as a guest or as an admin, and to start again. What you change stays in your bro
 ## Make it yours
 
 Edit `weekend.config.ts`: language (`fr` or `en`), name, emoji, dates, moments when guests say whether
-they are there, kinds of sleeping places, line-up, tournament, bingo, venue and dress code. The app refuses to start if a value is wrong, and tells you which
+they are there, pages to show, kinds of sleeping places, line-up, tournament, bingo, venue and dress code. The app refuses to start if a value is wrong, and tells you which
 one.
+
+Not every weekend needs every page: remove the ones you do without from the `pages` line.
 
 Keep private addresses, phone numbers and guest names out of the code, above all if your copy of
 this repository is public.
@@ -40,8 +42,8 @@ this repository is public.
 For a real weekend, with guests who each have an account:
 
 1. Create a project on [Supabase](https://supabase.com).
-2. In its SQL Editor, run each file of `supabase/migrations/` once, in order: `0001`, `0002`, then `0003`. Then
-   choose your invite code (at least 10 characters):
+2. In its SQL Editor, run each file of `supabase/migrations/` once, in order, from `0001` to
+   `0004`. Then choose your invite code (at least 10 characters):
    ```sql
    select private.set_invite_code('choose-a-long-code');
    ```
@@ -68,6 +70,18 @@ need no key. An address is looked up once, when someone saves it, and all the gu
 form suggests a station or a square rather than a home address. These services are meant for light use,
 so a large or commercial event should choose another provider in `lib/map-services.ts`.
 
+## Map of the venue
+
+An admin chooses the picture in Admin → Venue map ("Le plan" in French), then places the pins on it. It
+is stored in Supabase and not in this repository. Anyone who has the link of the picture can open it,
+even without an account, so leave out the address and any door code.
+
+## Guest list
+
+Admins can download the guest list and the attendance as CSV files, for Excel or another spreadsheet.
+They hold personal details, such as diets: do not put them in this repository. `npm run check`
+refuses them.
+
 ## Checks
 
 ```bash
@@ -90,7 +104,9 @@ on every push, and also tests the database access rules.
 - [x] Sleeping places
 - [x] Planning and line-up
 - [x] Scores, tournament and bingo
-- [ ] Site map
+- [x] Map of the venue
+- [x] Admin dashboard, guest list and exports
+- [x] On/off switch for each page
 - [ ] Setup guide for a real weekend
 
 ## Credits

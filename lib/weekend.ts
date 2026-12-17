@@ -3,6 +3,10 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const DAY_PARTS = ["morning", "midday", "evening"] as const;
 
+/** Pages that a weekend can do without. News and the profile are always there. */
+export const OPTIONAL_PAGES = ["planning", "scores", "cars", "sleeping", "siteMap"] as const;
+export type OptionalPage = (typeof OPTIONAL_PAGES)[number];
+
 /** Kinds of places to sleep. Only admins can add a room. */
 export const SLEEPING_KINDS = ["tent", "van", "room", "other"] as const;
 export type SleepingKind = (typeof SLEEPING_KINDS)[number];
@@ -19,6 +23,7 @@ export type WeekendConfig = {
   timeZone: string;
   days: number;
   moments: Moment[];
+  pages: OptionalPage[];
   sleeping: SleepingKind[];
   /** Cards for the people on stage. Leave it out when there are none. */
   lineup?: { title: string; emoji: string };
@@ -50,6 +55,16 @@ function isTimeZone(zone: string): boolean {
 /** Lists what is wrong with a settings file, in words its owner can act on. */
 export function findProblems(c: WeekendConfig): string[] {
   const problems: string[] = [];
+  function checkList(setting: string, values: readonly string[], known: readonly string[]) {
+    for (const value of new Set(values)) {
+      if (!known.includes(value)) {
+        problems.push(`${setting}: "${value}" should be one of: ${known.join(", ")}`);
+      }
+      if (values.indexOf(value) !== values.lastIndexOf(value)) {
+        problems.push(`${setting}: "${value}" is there twice`);
+      }
+    }
+  }
   if (!LANGUAGES.includes(c.language)) {
     problems.push(`language "${c.language}" should be one of: ${LANGUAGES.join(", ")}`);
   }
@@ -78,15 +93,9 @@ export function findProblems(c: WeekendConfig): string[] {
     if (seen.has(`${day} ${part}`)) problems.push(`${name} is there twice`);
     seen.add(`${day} ${part}`);
   }
+  checkList("pages", c.pages, OPTIONAL_PAGES);
   if (c.sleeping.length === 0) problems.push("sleeping is empty");
-  for (const kind of new Set(c.sleeping)) {
-    if (!SLEEPING_KINDS.includes(kind)) {
-      problems.push(`sleeping: "${kind}" should be one of: ${SLEEPING_KINDS.join(", ")}`);
-    }
-    if (c.sleeping.indexOf(kind) !== c.sleeping.lastIndexOf(kind)) {
-      problems.push(`sleeping: "${kind}" is there twice`);
-    }
-  }
+  checkList("sleeping", c.sleeping, SLEEPING_KINDS);
   if (c.lineup && !c.lineup.title.trim()) problems.push("lineup.title is empty");
   if (c.tournament) {
     const { title, pools } = c.tournament;

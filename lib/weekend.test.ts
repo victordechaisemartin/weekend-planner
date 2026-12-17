@@ -62,6 +62,18 @@ describe("places to sleep in the settings", () => {
   });
 });
 
+describe("pages in the settings", () => {
+  const problems = (pages: string[]) => findProblems({ ...weekend, pages: pages as never });
+
+  it("can all be left out, but not misspelled", () => {
+    expect(problems([])).toEqual([]);
+    expect(problems(["car", "scores", "scores"])).toEqual([
+      'pages: "car" should be one of: planning, scores, cars, sleeping, siteMap',
+      'pages: "scores" is there twice',
+    ]);
+  });
+});
+
 describe("the line-up in the settings", () => {
   it("can be left out, but not left without a title", () => {
     expect(findProblems({ ...weekend, lineup: undefined })).toEqual([]);

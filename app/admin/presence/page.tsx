@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import CountChip from "@/components/features/admin/CountChip";
 import LoadFailed from "@/components/ui/LoadFailed";
 import { summarise } from "@/lib/attendance";
 import { downloadCsv } from "@/lib/csv";
@@ -58,9 +59,9 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
     <>
       <ul className="relative flex gap-2 overflow-x-auto pb-1">
         {rows.map((row) => (
-          <Count key={row.key} emoji={row.emoji} label={row.short} value={row.people.length} />
+          <CountChip key={row.key} emoji={row.emoji} label={row.short} value={row.people.length} />
         ))}
-        <Count emoji="❓" label={t.presence.noAnswer} value={unanswered.length} quiet />
+        <CountChip emoji="❓" label={t.presence.noAnswer} value={unanswered.length} quiet />
       </ul>
 
       <div className="space-y-3">
@@ -118,34 +119,6 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
   );
 }
 
-function Count({
-  emoji,
-  label,
-  value,
-  quiet = false,
-}: {
-  emoji: string;
-  label: string;
-  value: number;
-  quiet?: boolean;
-}) {
-  return (
-    <li
-      className={`flex min-w-[76px] shrink-0 flex-col items-center rounded-2xl px-3 py-2 ${
-        quiet ? "bg-charcoal/5" : "bg-pink/20"
-      }`}
-    >
-      <span className="text-lg leading-none" aria-hidden>
-        {emoji}
-      </span>
-      <span className="text-2xl font-black leading-tight tabular-nums text-charcoal">{value}</span>
-      <span className="mt-0.5 text-center text-[10px] font-extrabold uppercase leading-tight tracking-wide text-charcoal/70">
-        {label}
-      </span>
-    </li>
-  );
-}
-
 function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
     <details open className="group rounded-2xl bg-white shadow-sm">
@@ -168,7 +141,7 @@ function Arrow() {
   );
 }
 
-function Names({ people, empty }: { people: Attendee[]; empty: string }) {
+function Names({ people, empty }: { people: Pick<Attendee, "id" | "name">[]; empty: string }) {
   if (people.length === 0) return <p className="text-sm text-charcoal/60">{empty}</p>;
   return (
     <ul className="flex flex-wrap gap-2">

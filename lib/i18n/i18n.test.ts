@@ -88,6 +88,7 @@ describe("example weekend", () => {
     );
     expect(poolMatches("A", w.pairs, w.matches)).toHaveLength(6);
     expect(w.matches.filter((m) => m.round === "semi").map((m) => [m.pair1Id, m.pair2Id])).toEqual([[a1, b2], [b1, a2]]);
+    expect(w.pins.every((p) => p.name && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1)).toBe(true);
     // One bed each, and two people still to place
     expect(new Set(w.sleepers.map((s) => s.guestId)).size).toBe(w.sleepers.length);
     expect(guests.size - w.sleepers.length).toBe(2);

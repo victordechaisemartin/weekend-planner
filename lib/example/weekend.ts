@@ -5,12 +5,15 @@ import type {
   BikeDraft,
   CarDraft,
   DrinkLevel,
+  Picture,
+  Pin,
   ReactionEmoji,
   SleepingDraft,
 } from "@/lib/data/types";
 import type { DietKey } from "@/lib/diets";
 
 import { exampleGames, type GamesState } from "./games";
+import { examplePicture, examplePins } from "./site-map";
 
 // The fictional weekend behind the demo. Everyone here is invented, and cars
 // leave from public places.
@@ -39,6 +42,8 @@ export type DemoState = GamesState & {
   artists: Artist[];
   planningVisible: boolean;
   activities: Activity[];
+  sitePicture: Picture | null;
+  pins: Pin[];
 };
 
 /** The two people a demo visitor can be. */
@@ -229,6 +234,8 @@ export function exampleWeekend(
       id, name, alias, style, photo: `/artists/${id}.svg`, revealed: i < 3,
     })),
     ...exampleGames(now, language),
+    sitePicture: examplePicture,
+    pins: examplePins(language),
     planningVisible: true,
     activities: ACTIVITIES[language].flatMap((list, day) =>
       list.map(([time, name], i) => ({ id: `day-${day}-${i}`, day, time, name }))

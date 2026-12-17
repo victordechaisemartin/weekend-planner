@@ -1,9 +1,11 @@
 import { cleanText, DataError } from "./clean";
 import type { GamesSource } from "./games";
+import type { SiteMapSource } from "./site-map";
 import { SLEEPING_KINDS, type SleepingKind } from "@/lib/weekend";
 
 export { DataError, type DataErrorCode } from "./clean";
 export * from "./games";
+export * from "./site-map";
 
 // What the screens know about data. They never talk to Supabase or to the demo
 // directly, so both behave the same.
@@ -45,7 +47,8 @@ export type Profile = {
   moments: string[];
 };
 
-export type Attendee = { id: string; name: string; diets: string[]; moments: string[] };
+/** What a guest has told about themselves */
+export type Attendee = { id: string } & Profile;
 
 /** Signing in and joining. The demo has no accounts. */
 export type Account = {
@@ -136,7 +139,7 @@ export type Counts = { guests: number; cars: number; freeSeats: number };
 /** Call the returned function to stop listening. */
 export type Subscribe = (onChange: () => void) => () => void;
 
-export type DataSource = GamesSource & {
+export type DataSource = GamesSource & SiteMapSource & {
   account: Account | null;
   session: {
     get: () => Promise<Session>;

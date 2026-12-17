@@ -17,11 +17,13 @@ import {
 } from "../types";
 import { sortActivities } from "@/lib/schedule";
 import { createGames } from "./games";
+import { asDataUrl } from "./picture";
+import { createSiteMap } from "./site-map";
 import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 6;
+const VERSION = 7;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
@@ -33,13 +35,6 @@ export type DemoControls = {
   reset: () => void;
   subscribe: (onChange: () => void) => () => void;
 };
-
-/** The demo has nowhere to upload a picture, so it keeps the picture itself. */
-async function asDataUrl(photo: Blob): Promise<string> {
-  let bytes = "";
-  for (const byte of new Uint8Array(await photo.arrayBuffer())) bytes += String.fromCharCode(byte);
-  return `data:${photo.type};base64,${btoa(bytes)}`;
-}
 
 /** Plays the part of the database, with the same rules as the migration. */
 export function createDemoSource(options: {
@@ -121,6 +116,7 @@ export function createDemoSource(options: {
 
   const source: DataSource = {
     ...createGames({ weekend, change, isAdmin, requireAdmin, now, subscribe: store.subscribe }),
+    ...createSiteMap({ weekend, change, requireAdmin, subscribe: store.subscribe }),
 
     account: null,
 
@@ -160,7 +156,7 @@ export function createDemoSource(options: {
     attendance: {
       async list() {
         return weekend()
-          .guests.map(({ id, name, diets }) => ({ id, name, diets, moments: momentsOf(id) }))
+          .guests.map((guest) => ({ ...guest, moments: momentsOf(guest.id) }))
           .sort(byName);
       },
       subscribe: store.subscribe,

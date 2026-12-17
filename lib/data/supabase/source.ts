@@ -20,12 +20,14 @@ import {
   type DataSource,
   type DrinkLevel,
   type Place,
+  type Profile,
   type Sleeper,
   type SleepingDraft,
   type Subscribe,
 } from "../types";
 import { sortActivities } from "@/lib/schedule";
 import { createGames } from "./games";
+import { createSiteMap } from "./site-map";
 
 type AnnouncementRow = {
   id: string;
@@ -43,7 +45,6 @@ type ProfileRow = {
   snores: boolean;
   attendance: { moment: string }[];
 };
-type AttendeeRow = Pick<ProfileRow, "name" | "diets" | "attendance"> & { id: string };
 type SeatsRow = { seats: number; car_passengers: { guest_id: string }[] };
 type PersonRow = { id: string; name: string };
 type CarRow = {
@@ -81,6 +82,19 @@ type ArtistRow = {
   photo_path: string | null;
   revealed: boolean;
 };
+
+/** The columns of ProfileRow */
+const PROFILE = "name, diets, beer_level, wine_level, spirits_level, snores, attendance(moment)";
+
+const readProfile = (row: ProfileRow): Profile => ({
+  name: row.name,
+  diets: row.diets,
+  beer: row.beer_level,
+  wine: row.wine_level,
+  spirits: row.spirits_level,
+  snores: row.snores,
+  moments: row.attendance.map((a) => a.moment),
+});
 
 const DUPLICATE = "23505";
 const NOT_ALLOWED = "42501";
@@ -151,7 +165,8 @@ type RowTable =
   | "score_categories"
   | "score_entries"
   | "tournament_pairs"
-  | "tournament_matches";
+  | "tournament_matches"
+  | "map_pins";
 
 const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   seats,
@@ -216,10 +231,11 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
   }
 
   const photos = client.storage.from("photos");
+  const photoUrl = (path: string) => photos.getPublicUrl(path).data.publicUrl;
 
   /** Saves a picture under a random name, because anyone with its address can open it. */
-  async function uploadPhoto(photo: Blob): Promise<string> {
-    const path = `artists/${crypto.randomUUID()}.${photo.type.split("/")[1]}`;
+  async function uploadPhoto(photo: Blob, folder: "artists" | "site-map"): Promise<string> {
+    const path = `${folder}/${crypto.randomUUID()}.${photo.type.split("/")[1]}`;
     const { error } = await photos.upload(path, photo, {
       contentType: photo.type,
       cacheControl: "31536000", // the file behind a name never changes
@@ -322,6 +338,16 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       listenTo,
       toDataError,
     }),
+    ...createSiteMap(client, {
+      updateRow,
+      removeRow,
+      uploadPhoto,
+      deletePhoto,
+      photoUrl,
+      requireOneRow,
+      listenTo,
+      toDataError,
+    }),
 
     account: {
       async signIn(email, password) {
@@ -415,20 +441,12 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
         if (!me) throw new DataError("not_allowed");
         const { data, error } = await client
           .from("guests")
-          .select("name, diets, beer_level, wine_level, spirits_level, snores, attendance(moment)")
+          .select(PROFILE)
           .eq("id", me)
           .maybeSingle<ProfileRow>();
         if (error) throw toDataError(error);
         if (!data) throw new DataError("not_allowed");
-        return cleanProfile({
-          name: data.name,
-          diets: data.diets,
-          beer: data.beer_level,
-          wine: data.wine_level,
-          spirits: data.spirits_level,
-          snores: data.snores,
-          moments: data.attendance.map((a) => a.moment),
-        });
+        return cleanProfile(readProfile(data));
       },
 
       // Several requests, each safe to repeat: if one fails, saving again
@@ -486,16 +504,11 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       async list() {
         const { data, error } = await client
           .from("guests")
-          .select("id, name, diets, attendance(moment)")
-          .returns<AttendeeRow[]>();
+          .select(`id, ${PROFILE}`)
+          .returns<({ id: string } & ProfileRow)[]>();
         if (error) throw toDataError(error);
         return data
-          .map(({ id, name, diets, attendance }) => ({
-            id,
-            name,
-            diets,
-            moments: attendance.map((a) => a.moment),
-          }))
+          .map((row) => ({ id: row.id, ...readProfile(row) }))
           .sort(byName);
       },
       subscribe: listenTo("attendance", ["guests", "attendance"]),
@@ -643,14 +656,14 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
           name: row.name ?? "",
           alias: row.alias ?? "",
           style: row.style ?? "",
-          photo: row.photo_path && photos.getPublicUrl(row.photo_path).data.publicUrl,
+          photo: row.photo_path && photoUrl(row.photo_path),
           revealed: row.revealed,
         }));
       },
       async add(draft) {
         const { photo, ...fields } = cleanArtist(draft);
         const display_order = await nextOrder("artists", "display_order");
-        const photo_path = photo ? await uploadPhoto(photo) : null;
+        const photo_path = photo ? await uploadPhoto(photo, "artists") : null;
         const { error } = await client
           .from("artists")
           .insert({ ...fields, photo_path, display_order });
@@ -664,7 +677,7 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
         if (photo === undefined) return updateRow("artists", id, fields);
 
         const before = await photoOf(id);
-        const photo_path = photo && (await uploadPhoto(photo));
+        const photo_path = photo && (await uploadPhoto(photo, "artists"));
         try {
           await updateRow("artists", id, { ...fields, photo_path });
         } catch (error) {

@@ -1,22 +1,20 @@
-export type SitePin = {
-  name: string;
-  /** Position in the map image, from the top left corner of a 9355 × 6616 canvas */
-  x: number;
-  y: number;
-  icon?: string;
-  emoji?: string;
-  labelColor: string;
-  /** Draws a pulsing ring around the pin */
-  highlighted?: boolean;
-};
+import { PIN_COLORS, type Pin, type Picture } from "@/lib/data/site-map";
+import type { Language } from "@/lib/weekend";
 
-export const SITE_MAP_IMAGE = "/site-map.svg";
+/** Drawn for the template: public/site-map.svg */
+export const examplePicture: Picture = { url: "/site-map.svg", width: 9355, height: 6616 };
 
-export const EXAMPLE_PINS: SitePin[] = [
-  { name: "Entrée", x: 1250, y: 5450, emoji: "🌸", labelColor: "#F4A7B9" },
-  { name: "Maison", x: 2350, y: 2350, emoji: "🏠", labelColor: "#C9B8E8" },
-  { name: "Scène", x: 4900, y: 2050, emoji: "🎤", labelColor: "#F4A7B9", highlighted: true },
-  { name: "Camping", x: 7450, y: 2450, emoji: "🏕️", labelColor: "#8FBC5A" },
-  { name: "Étang", x: 6750, y: 4950, emoji: "🎣", labelColor: "#7EC8E3" },
-  { name: "Terrain", x: 3900, y: 4750, emoji: "🎾", labelColor: "#8FBC5A" },
+const PINS: [id: string, names: Record<Language, string>, emoji: string, x: number, y: number, color: string][] = [
+  ["entrance", { fr: "Entrée", en: "Entrance" }, "🌸", 0.134, 0.824, PIN_COLORS.pink],
+  ["house", { fr: "Maison", en: "House" }, "🏠", 0.251, 0.355, PIN_COLORS.lavender],
+  ["stage", { fr: "Scène", en: "Stage" }, "🎤", 0.524, 0.31, PIN_COLORS.pink],
+  ["camping", { fr: "Camping", en: "Campsite" }, "🏕️", 0.796, 0.37, PIN_COLORS.mint],
+  ["pond", { fr: "Étang", en: "Pond" }, "🎣", 0.722, 0.748, PIN_COLORS.blue],
+  ["court", { fr: "Terrain", en: "Court" }, "🎾", 0.417, 0.718, PIN_COLORS.mint],
 ];
+
+export function examplePins(language: Language): Pin[] {
+  return PINS.map(([id, names, emoji, x, y, color]) => ({
+    id, name: names[language], emoji, x, y, color, highlighted: id === "stage",
+  }));
+}

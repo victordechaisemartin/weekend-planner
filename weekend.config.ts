@@ -30,6 +30,11 @@ export const weekend = defineWeekend({
     { day: 3, part: "midday" },
   ],
 
+  // Pages that people can use, besides the news and their profile. Remove the
+  // ones you do not need. "cars" comes with the travel map, and "siteMap" is the
+  // plan of the venue.
+  pages: ["planning", "scores", "cars", "sleeping", "siteMap"],
+
   // Places to sleep that people can add: "tent", "van", "room", "other".
   // Only admins can add a "room".
   sleeping: ["tent", "van", "room", "other"],

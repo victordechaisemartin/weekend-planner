@@ -1,3 +1,4 @@
+import { downloadFile } from "./download";
 import type { Language } from "./weekend";
 
 type Cell = string | number;
@@ -18,10 +19,5 @@ export function toCsv(rows: Cell[][], language: Language): string {
 export function downloadCsv(fileName: string, rows: Cell[][], language: Language) {
   // The first character tells Excel that accents are in UTF-8.
   const blob = new Blob(["﻿", toCsv(rows, language)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadFile(fileName, blob);
 }
