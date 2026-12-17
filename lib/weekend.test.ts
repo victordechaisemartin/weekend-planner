@@ -69,6 +69,15 @@ describe("the line-up in the settings", () => {
   });
 });
 
+describe("the games in the settings", () => {
+  it("can be left out, and need a usable number of pools", () => {
+    expect(findProblems({ ...weekend, tournament: undefined, bingo: undefined })).toEqual([]);
+    const tournament = (pools: number) => findProblems({ ...weekend, tournament: { title: "Boules", emoji: "", pools } });
+    expect([1, 8].flatMap(tournament)).toEqual([]);
+    expect([0, 9, 2.5].flatMap(tournament)).toHaveLength(3);
+  });
+});
+
 describe("moments", () => {
   const french = { morning: "matin", midday: "midi", evening: "soir" };
 

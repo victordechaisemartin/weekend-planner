@@ -321,6 +321,81 @@ describe("supabase planning", () => {
   });
 });
 
+describe("supabase scores", () => {
+  it("reads teams, categories and entries with the names of the app", async () => {
+    const { source, calls } = open((path) => {
+      if (path.startsWith("visibility")) return { body: { visible: false } };
+      if (path.startsWith("teams")) return { body: [{ id: "t", name: "Reds", color: "red", emoji: "🌹" }] };
+      if (path.startsWith("score_categories")) return { body: [{ id: "c", label: "Quiz", emoji: "", presets: [1] }] };
+      return { body: [{ id: "e", teamId: "t", categoryId: "c", points: 5, description: null, createdAt: "2027-06-18T08:00:00Z" }] };
+    });
+    const scores = await source.scores.get();
+    expect(scores).toMatchObject({ visible: false, teams: [{ name: "Reds" }], entries: [{ points: 5, description: "" }] });
+    const paths = calls.map((c) => c.path).join(" ");
+    expect(paths).toContain("feature=eq.scores");
+    expect(paths).toContain("presets:point_presets");
+    expect(paths).toContain("teamId:team_id,categoryId:category_id");
+  });
+
+  it("signs the points that an admin gives", async () => {
+    const { source, calls } = open(() => ({ status: 201 }));
+    await source.scores.add({ teamId: "t", categoryId: "c", points: -2, description: "" });
+    expect(calls[0].body).toEqual({ team_id: "t", category_id: "c", points: -2, description: null, added_by: "me" });
+  });
+
+  it("puts a new team and category last", async () => {
+    const { source, calls } = open((_, method) => (method === "GET" ? { body: { sort_order: 3 } } : { status: 201 }));
+    await source.teams.add({ name: " Blues ", color: "blue", emoji: "🐟" });
+    await source.categories.add({ label: "Quiz", emoji: "", presets: [5, 1] });
+    expect(calls[1].body).toEqual({ name: "Blues", color: "blue", emoji: "🐟", sort_order: 4 });
+    expect(calls[3].body).toEqual({ label: "Quiz", emoji: "", point_presets: [1, 5], sort_order: 4 });
+  });
+
+  it.each([
+    ['update or delete on table "score_categories" violates foreign key constraint', "in_use"],
+    ['insert or update on table "score_entries" violates foreign key constraint', "not_found"],
+  ])("explains a broken link: %s", async (message, code) => {
+    const { source } = open(() => ({ status: 409, body: { code: "23503", message } }));
+    await expect(source.categories.remove("c")).rejects.toMatchObject({ code });
+  });
+});
+
+describe("supabase tournament", () => {
+  const match = { pair1Id: "a", pair2Id: "b", score1: 10, score2: 8, round: "pool", completed: true } as const;
+
+  it("takes the pool of a match from its pair", async () => {
+    const { source, calls } = open((_, method) => (method === "GET" ? { body: { pool: "C" } } : { status: 201 }));
+    await source.tournament.addMatch(match);
+    expect(calls[0].path).toContain("id=eq.a");
+    expect(calls[1].body).toEqual({ pair1_id: "a", pair2_id: "b", score1: 10, score2: 8, round: "pool", completed: true, pool: "C" });
+    await source.tournament.addMatch({ ...match, round: "final" });
+    expect(calls[2]).toMatchObject({ method: "POST", body: { pool: null } });
+  });
+
+  it("sends nothing for a draw in the knockout", async () => {
+    const { source, calls } = open(() => ({ status: 201 }));
+    await expect(source.tournament.addMatch({ ...match, round: "semi", score2: 10 })).rejects.toMatchObject({ code: "needs_winner" });
+    expect(calls).toEqual([]);
+  });
+
+  it("writes pairs with the columns of the database", async () => {
+    const { source, calls } = open(() => ({ body: [{ id: "a" }] }));
+    await source.tournament.updatePair("a", { name: " Duo ", teamId: "t", pool: null });
+    expect(calls[0]).toMatchObject({ method: "PATCH", body: { name: "Duo", team_id: "t", pool: null } });
+  });
+});
+
+describe("supabase bingo", () => {
+  it("replaces squares by their position", async () => {
+    const { source, calls } = open((_, method) => (method === "POST" ? { status: 201 } : { status: 204 }));
+    await source.bingo.save([{ position: 12, label: " Bonus ", difficulty: "easy", isBonus: true }]);
+    expect(calls[0].path).toContain("on_conflict=position");
+    expect(calls[0].body).toEqual([{ position: 12, label: "Bonus", difficulty: "easy", is_center: true }]);
+    await source.bingo.clear(12);
+    expect(calls[1]).toMatchObject({ method: "DELETE", path: "bingo_squares?position=eq.12" });
+  });
+});
+
 describe("supabase session", () => {
   it("tells signed out, not joined, guest and admin apart", async () => {
     expect(await open(() => ({}), null).source.session.get()).toEqual({ status: "signed-out" });

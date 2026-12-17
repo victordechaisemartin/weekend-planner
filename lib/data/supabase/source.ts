@@ -25,6 +25,7 @@ import {
   type Subscribe,
 } from "../types";
 import { sortActivities } from "@/lib/schedule";
+import { createGames } from "./games";
 
 type AnnouncementRow = {
   id: string;
@@ -84,7 +85,7 @@ type ArtistRow = {
 const DUPLICATE = "23505";
 const NOT_ALLOWED = "42501";
 const CHECK_FAILED = "23514";
-const NO_PARENT_ROW = "23503";
+const LINKED_ROW = "23503";
 const RAISED = "P0001";
 
 // Messages raised by the triggers in the migration
@@ -99,7 +100,12 @@ const RULES: Record<string, DataErrorCode> = {
 function toDataError(error: { code?: string; message: string }): DataError {
   if (error.code === NOT_ALLOWED) return new DataError("not_allowed", error.message);
   if (error.code === CHECK_FAILED) return new DataError("invalid", error.message);
-  if (error.code === NO_PARENT_ROW) return new DataError("not_found", error.message);
+  if (error.code === LINKED_ROW) {
+    // The same code covers a link to a row that is gone, and deleting a row
+    // that others still need. Only the second message starts this way.
+    const inUse = error.message.startsWith("update or delete");
+    return new DataError(inUse ? "in_use" : "not_found", error.message);
+  }
   if (error.code === RAISED) return new DataError(RULES[error.message] ?? "failed", error.message);
   return new DataError("failed", error.message);
 }
@@ -135,7 +141,17 @@ function requireOneRow(rows: unknown[] | null) {
 }
 
 /** Tables whose rows are changed by their id */
-type RowTable = "cars" | "bikes" | "sleeping_places" | "artists" | "schedule_items";
+type RowTable =
+  | "cars"
+  | "bikes"
+  | "sleeping_places"
+  | "artists"
+  | "schedule_items"
+  | "teams"
+  | "score_categories"
+  | "score_entries"
+  | "tournament_pairs"
+  | "tournament_matches";
 
 const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   seats,
@@ -261,10 +277,52 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       };
     };
 
+  /** Where a new row goes to come last */
+  async function nextOrder(table: string, column: string): Promise<number> {
+    const { data, error } = await client
+      .from(table)
+      .select(column)
+      .order(column, { ascending: false })
+      .limit(1)
+      .maybeSingle<Record<string, number>>();
+    if (error) throw toDataError(error);
+    return (data?.[column] ?? -1) + 1;
+  }
+
+  async function isVisible(feature: "planning" | "scores"): Promise<boolean> {
+    const { data, error } = await client
+      .from("visibility")
+      .select("visible")
+      .eq("feature", feature)
+      .maybeSingle<{ visible: boolean }>();
+    if (error) throw toDataError(error);
+    return data?.visible ?? false;
+  }
+  async function setVisible(feature: "planning" | "scores", visible: boolean) {
+    const { data, error } = await client
+      .from("visibility")
+      .update({ visible })
+      .eq("feature", feature)
+      .select("feature");
+    if (error) throw toDataError(error);
+    requireOneRow(data);
+  }
+
   // Joining does not change the sign-in itself, so it is announced separately.
   const joinListeners = new Set<() => void>();
 
   return {
+    ...createGames(client, {
+      requireMe,
+      updateRow,
+      removeRow,
+      nextOrder,
+      isVisible,
+      setVisible,
+      listenTo,
+      toDataError,
+    }),
+
     account: {
       async signIn(email, password) {
         const { error } = await client.auth.signInWithPassword({
@@ -591,18 +649,11 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       },
       async add(draft) {
         const { photo, ...fields } = cleanArtist(draft);
-        const last = await client
-          .from("artists")
-          .select("display_order")
-          .order("display_order", { ascending: false })
-          .limit(1)
-          .maybeSingle<{ display_order: number }>();
-        if (last.error) throw toDataError(last.error);
-
+        const display_order = await nextOrder("artists", "display_order");
         const photo_path = photo ? await uploadPhoto(photo) : null;
         const { error } = await client
           .from("artists")
-          .insert({ ...fields, photo_path, display_order: (last.data?.display_order ?? -1) + 1 });
+          .insert({ ...fields, photo_path, display_order });
         if (error) {
           await deletePhoto(photo_path);
           throw toDataError(error);
@@ -649,33 +700,17 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
 
     planning: {
       async get() {
-        const [visibility, items] = await Promise.all([
-          client
-            .from("visibility")
-            .select("visible")
-            .eq("feature", "planning")
-            .maybeSingle<{ visible: boolean }>(),
+        const [visible, items] = await Promise.all([
+          isVisible("planning"),
           client
             .from("schedule_items")
             .select("id, day:day_index, time:time_label, name:activity")
             .returns<Activity[]>(),
         ]);
-        if (visibility.error) throw toDataError(visibility.error);
         if (items.error) throw toDataError(items.error);
-        return {
-          visible: visibility.data?.visible ?? false,
-          activities: sortActivities(items.data),
-        };
+        return { visible, activities: sortActivities(items.data) };
       },
-      async setVisible(visible) {
-        const { data, error } = await client
-          .from("visibility")
-          .update({ visible })
-          .eq("feature", "planning")
-          .select("feature");
-        if (error) throw toDataError(error);
-        requireOneRow(data);
-      },
+      setVisible: (visible) => setVisible("planning", visible),
       async add(draft) {
         const { error } = await client.from("schedule_items").insert(activityFields(draft));
         if (error) throw toDataError(error);

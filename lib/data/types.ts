@@ -1,4 +1,9 @@
+import { cleanText, DataError } from "./clean";
+import type { GamesSource } from "./games";
 import { SLEEPING_KINDS, type SleepingKind } from "@/lib/weekend";
+
+export { DataError, type DataErrorCode } from "./clean";
+export * from "./games";
 
 // What the screens know about data. They never talk to Supabase or to the demo
 // directly, so both behave the same.
@@ -131,7 +136,7 @@ export type Counts = { guests: number; cars: number; freeSeats: number };
 /** Call the returned function to stop listening. */
 export type Subscribe = (onChange: () => void) => () => void;
 
-export type DataSource = {
+export type DataSource = GamesSource & {
   account: Account | null;
   session: {
     get: () => Promise<Session>;
@@ -213,36 +218,6 @@ export type DataSource = {
   };
 };
 
-export type DataErrorCode =
-  | "not_allowed"
-  | "not_found"
-  | "invalid"
-  | "failed"
-  | "car_full"
-  | "too_many_passengers"
-  | "place_full"
-  | "too_many_guests"
-  | "bad_photo"
-  // signing in and joining
-  | "bad_login"
-  | "email_taken"
-  | "weak_password"
-  | "not_confirmed"
-  | "wrong_code"
-  | "expired_code"
-  | "no_email"
-  | "too_many";
-
-export class DataError extends Error {
-  constructor(
-    readonly code: DataErrorCode,
-    detail?: string
-  ) {
-    super(detail ?? code);
-    this.name = "DataError";
-  }
-}
-
 export function countReactions(
   rows: { emoji: string; guestId: string }[],
   me: string | null
@@ -279,12 +254,6 @@ export const STOPS_MAX = 5;
 export const ADDRESS_MAX = 200;
 export const NOTE_MAX = 200;
 export const MODEL_MAX = 60;
-
-function cleanText(text: string, max: number): string {
-  const clean = text.trim();
-  if (clean.length > max) throw new DataError("invalid", "Too long");
-  return clean;
-}
 
 function cleanPlace(place: Place): Place {
   const address = cleanText(place.address, ADDRESS_MAX);

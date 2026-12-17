@@ -124,6 +124,14 @@ select t.rows('revealed artist shows', 1, $$select * from public.lineup() where 
 select t.rows('guest cannot read the artists table', 0, 'select * from public.artists');
 select t.rows('planning is hidden at first', 0, 'select * from public.schedule_items');
 select t.rows('scores are open at first', 1, 'select * from public.score_entries');
+select t.fails('guest cannot add a team', 'row-level security', $$insert into public.teams (name, color) values ('Mine', 'red')$$);
+select t.fails('guest cannot add a category', 'row-level security', $$insert into public.score_categories (label) values ('Mine')$$);
+select t.fails('guest cannot add a pair', 'row-level security', $$insert into public.tournament_pairs (name, team_id) values ('Mine', '20000000-0000-0000-0000-000000000001')$$);
+select t.fails('guest cannot fill the bingo', 'row-level security', $$insert into public.bingo_squares (position, label, difficulty) values (0, 'Mine', 'easy')$$);
+select t.rows('guest cannot change points', 0, 'update public.score_entries set points = 99');
+select t.rows('guest cannot delete points', 0, 'delete from public.score_entries');
+select t.rows('guest cannot rename a team', 0, $$update public.teams set name = 'Mine'$$);
+select t.rows('guest sees the teams', 1, 'select * from public.teams');
 select t.fails('guest cannot add points', 'row-level security', $$insert into public.score_entries (team_id, category_id, points) values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 99)$$);
 select t.fails('guest cannot add an activity', 'row-level security', $$insert into public.schedule_items (day_index, activity) values (0, 'Mine')$$);
 select t.fails('guest cannot add an artist', 'row-level security', $$insert into public.artists (name) values ('Me')$$);
@@ -167,7 +175,7 @@ select t.rows('admin can delete a bike', 1, 'delete from public.bikes');
 
 -- ---------- live updates ----------
 reset role;
-select t.rows('changes to journeys and beds reach every screen', 5, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('cars', 'car_passengers', 'bikes', 'sleeping_places', 'sleeping_guests')$$);
+select t.rows('journeys, beds, points and matches reach every screen', 8, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('cars', 'car_passengers', 'bikes', 'sleeping_places', 'sleeping_guests', 'score_entries', 'tournament_pairs', 'tournament_matches')$$);
 select t.rows('hidden artists are never broadcast', 0, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'artists'$$);
 
 -- ---------- sleeping ----------
@@ -213,9 +221,26 @@ insert into public.tournament_pairs (id, name, team_id) values
   ('60000000-0000-0000-0000-000000000001', 'A', '20000000-0000-0000-0000-000000000001'),
   ('60000000-0000-0000-0000-000000000002', 'B', '20000000-0000-0000-0000-000000000001');
 select t.fails('a knockout match cannot be a draw', 'check constraint', $$insert into public.tournament_matches (pair1_id, pair2_id, round, completed) values ('60000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', 'final', true)$$);
+select t.rows('admin plans a match', 1, $$insert into public.tournament_matches (pair1_id, pair2_id, round, pool) values ('60000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', 'pool', 'A')$$);
+select t.rows('admin saves a draw in a pool', 1, 'update public.tournament_matches set score1 = 8, score2 = 8, completed = true');
+select t.rows('admin gives a penalty', 1, $$insert into public.score_entries (team_id, category_id, points, added_by) values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', -2, auth.uid())$$);
+-- The app recognises this message: see LINKED_ROW in lib/data/supabase/source.ts
+select t.fails('a category with points stays', 'update or delete on table', 'delete from public.score_categories');
+select t.rows('admin fills a bingo square', 1, $$insert into public.bingo_squares (position, label, difficulty) values (0, 'Sing', 'easy') on conflict (position) do update set label = excluded.label$$);
+select t.rows('admin changes the same square', 1, $$insert into public.bingo_squares (position, label, difficulty) values (0, 'Dance', 'hard') on conflict (position) do update set label = excluded.label$$);
 select t.act_as('00000000-0000-0000-0000-00000000000b');
 select t.rows('planning is now open to guests', 1, 'select * from public.schedule_items');
 select t.rows('scores are now closed to guests', 0, 'select * from public.score_entries');
+select t.rows('pairs are closed too', 0, 'select * from public.tournament_pairs');
+select t.rows('matches are closed too', 0, 'select * from public.tournament_matches');
+select t.rows('bingo is closed too', 0, 'select * from public.bingo_squares');
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.rows('admin deletes a pair that has played', 1, $$delete from public.tournament_pairs where name = 'A'$$);
+select t.rows('its match goes with it', 0, 'select * from public.tournament_matches');
+select t.rows('admin deletes a team', 1, $$delete from public.teams where name = 'Reds'$$);
+select t.rows('its points go with it', 0, 'select * from public.score_entries');
+select t.rows('a category without points can go', 1, 'delete from public.score_categories');
+select t.act_as('00000000-0000-0000-0000-00000000000b');
 
 -- ---------- photos ----------
 select t.fails('guest cannot upload photos', 'row-level security', $$insert into storage.objects (bucket_id, name) values ('photos', 'x.png')$$);

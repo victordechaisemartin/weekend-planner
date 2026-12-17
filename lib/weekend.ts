@@ -22,6 +22,10 @@ export type WeekendConfig = {
   sleeping: SleepingKind[];
   /** Cards for the people on stage. Leave it out when there are none. */
   lineup?: { title: string; emoji: string };
+  /** Pools then knockout. Leave it out when there is none. */
+  tournament?: { title: string; emoji: string; pools: number };
+  /** A card of 25 challenges for the teams */
+  bingo?: boolean;
   place: {
     name: string;
     address: string;
@@ -84,6 +88,13 @@ export function findProblems(c: WeekendConfig): string[] {
     }
   }
   if (c.lineup && !c.lineup.title.trim()) problems.push("lineup.title is empty");
+  if (c.tournament) {
+    const { title, pools } = c.tournament;
+    if (!title.trim()) problems.push("tournament.title is empty");
+    if (!Number.isInteger(pools) || pools < 1 || pools > 8) {
+      problems.push("tournament.pools should be a whole number from 1 to 8");
+    }
+  }
   if (!c.place.address.trim()) problems.push("place.address is empty");
   if (!(Math.abs(c.place.lat) <= 90)) problems.push("place.lat should be between -90 and 90");
   if (!(Math.abs(c.place.lng) <= 180)) problems.push("place.lng should be between -180 and 180");

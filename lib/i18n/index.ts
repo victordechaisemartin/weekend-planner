@@ -24,6 +24,16 @@ export function dayName(date: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+const ago = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+
+/** "il y a 5 min" */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+  if (minutes < 60) return ago.format(-minutes, "minute");
+  if (minutes < 24 * 60) return ago.format(-Math.floor(minutes / 60), "hour");
+  return ago.format(-Math.floor(minutes / (24 * 60)), "day");
+}
+
 /** The moments of the event, with their names */
 export const moments = namedMoments(weekend, locale, t.parts);
 

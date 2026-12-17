@@ -2,6 +2,7 @@
 
 import {
   useId,
+  type CSSProperties,
   type InputHTMLAttributes,
   type ReactNode,
   type TextareaHTMLAttributes,
@@ -83,6 +84,61 @@ export function TextArea({
         {value.length} / {maxLength}
       </p>
     </div>
+  );
+}
+
+/** One choice among a few, shown as pills */
+export function RadioChips<T extends string>({
+  label,
+  hint,
+  options,
+  value,
+  error,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  options: { value: T; label: string; style?: CSSProperties }[];
+  value: T | null;
+  error?: string;
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className={labelCls}>
+        {label} {hint && <span className={hintCls}>({hint})</span>}
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            style={o.style}
+            className={cn(
+              "relative cursor-pointer break-words rounded-full border bg-white px-3.5 py-2 text-sm font-semibold text-charcoal transition-shadow",
+              focusCls,
+              o.value === value
+                ? "border-charcoal shadow-[0_0_0_2px_#2D2D2D]"
+                : "border-charcoal/20 hover:border-charcoal/50"
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={o.value === value}
+              onChange={() => onChange(o.value)}
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1.5 text-xs font-semibold text-berry">
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }
 

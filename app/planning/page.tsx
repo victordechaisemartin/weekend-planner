@@ -6,10 +6,10 @@ import LineupPoster from "@/components/features/lineup/LineupPoster";
 import PosterHeader from "@/components/features/planning/PosterHeader";
 import Schedule from "@/components/features/planning/Schedule";
 import LoadFailed from "@/components/ui/LoadFailed";
+import Tabs from "@/components/ui/Tabs";
 import { data } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { weekend } from "@/weekend.config";
 
 type Tab = "lineup" | "planning";
@@ -28,13 +28,15 @@ export default function PlanningPage() {
       <PosterHeader />
 
       {weekend.lineup && (
-        <div className="flex gap-2 px-4 py-3">
-          <TabButton on={tab === "lineup"} onClick={() => setTab("lineup")}>
-            {weekend.lineup.emoji} {weekend.lineup.title}
-          </TabButton>
-          <TabButton on={tab === "planning"} onClick={() => setTab("planning")}>
-            📅 {t.planning.title}
-          </TabButton>
+        <div className="px-4 py-3">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "lineup", label: `${weekend.lineup.emoji} ${weekend.lineup.title}` },
+              { value: "planning", label: `📅 ${t.planning.title}` },
+            ]}
+          />
         </div>
       )}
 
@@ -78,22 +80,6 @@ export default function PlanningPage() {
         </div>
       )}
     </div>
-  );
-}
-
-function TabButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "min-w-0 flex-1 rounded-full border px-3 py-2.5 text-sm font-semibold text-charcoal transition-colors",
-        on ? "border-pink bg-pink" : "border-charcoal/30 hover:bg-pink/10"
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

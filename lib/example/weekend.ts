@@ -10,10 +10,12 @@ import type {
 } from "@/lib/data/types";
 import type { DietKey } from "@/lib/diets";
 
+import { exampleGames, type GamesState } from "./games";
+
 // The fictional weekend behind the demo. Everyone here is invented, and cars
 // leave from public places.
 
-export type DemoState = {
+export type DemoState = GamesState & {
   guests: {
     id: string;
     name: string;
@@ -226,6 +228,7 @@ export function exampleWeekend(
     artists: ARTISTS[language].map(([id, name, alias, style], i) => ({
       id, name, alias, style, photo: `/artists/${id}.svg`, revealed: i < 3,
     })),
+    ...exampleGames(now, language),
     planningVisible: true,
     activities: ACTIVITIES[language].flatMap((list, day) =>
       list.map(([time, name], i) => ({ id: `day-${day}-${i}`, day, time, name }))

@@ -38,6 +38,11 @@ export const weekend = defineWeekend({
   // until the day they choose. Delete this line if you have nobody on stage.
   lineup: { title: "Artistes", emoji: "🎧" },
 
+  // Two parts of the Scores page. Delete a line to hide that part.
+  // Pairs play in pools (1 to 8 of them), then in a knockout.
+  tournament: { title: "Tournoi", emoji: "🏓", pools: 2 },
+  bingo: true,
+
   place: {
     name: "Le Grand Pré",
     address: "Bourges, France",

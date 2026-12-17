@@ -16,11 +16,12 @@ import {
   type DataSource,
 } from "../types";
 import { sortActivities } from "@/lib/schedule";
+import { createGames } from "./games";
 import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 5;
+const VERSION = 6;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
@@ -119,6 +120,8 @@ export function createDemoSource(options: {
       .map((a) => a.moment);
 
   const source: DataSource = {
+    ...createGames({ weekend, change, isAdmin, requireAdmin, now, subscribe: store.subscribe }),
+
     account: null,
 
     session: {

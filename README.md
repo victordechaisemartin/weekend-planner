@@ -3,8 +3,8 @@
 A template app to organise a weekend with friends: news, planning, line-up, carpooling, sleeping
 places, maps, scores, a tournament and bingo. Made for phones first.
 
-> **Work in progress.** News, planning, line-up, profile, attendance, cars, bikes, the travel map
-> and sleeping places are ready. The other pages are greyed out until they are connected to the new database. See [Status](#status).
+> **Work in progress.** News, planning, line-up, scores, tournament, bingo, profile, attendance,
+> cars, bikes, the travel map and sleeping places are ready. The other pages are greyed out until they are connected to the new database. See [Status](#status).
 
 ## Try the demo
 
@@ -29,7 +29,7 @@ as a guest or as an admin, and to start again. What you change stays in your bro
 ## Make it yours
 
 Edit `weekend.config.ts`: language (`fr` or `en`), name, emoji, dates, moments when guests say whether
-they are there, kinds of sleeping places, line-up, venue and dress code. The app refuses to start if a value is wrong, and tells you which
+they are there, kinds of sleeping places, line-up, tournament, bingo, venue and dress code. The app refuses to start if a value is wrong, and tells you which
 one.
 
 Keep private addresses, phone numbers and guest names out of the code, above all if your copy of
@@ -40,7 +40,7 @@ this repository is public.
 For a real weekend, with guests who each have an account:
 
 1. Create a project on [Supabase](https://supabase.com).
-2. In its SQL Editor, run each file of `supabase/migrations/` once, in order: `0001`, then `0002`. Then
+2. In its SQL Editor, run each file of `supabase/migrations/` once, in order: `0001`, `0002`, then `0003`. Then
    choose your invite code (at least 10 characters):
    ```sql
    select private.set_invite_code('choose-a-long-code');
@@ -89,7 +89,7 @@ on every push, and also tests the database access rules.
 - [x] Cars, bikes and travel map
 - [x] Sleeping places
 - [x] Planning and line-up
-- [ ] Scores, tournament and bingo
+- [x] Scores, tournament and bingo
 - [ ] Site map
 - [ ] Setup guide for a real weekend
 

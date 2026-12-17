@@ -334,6 +334,114 @@ describe("demo planning", () => {
   });
 });
 
+describe("demo scores", () => {
+  const points = { teamId: "roses", categoryId: "relay", points: 5, description: " Bravo " };
+
+  it("add up, with the latest first", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await source.scores.add(points);
+    const { entries } = await source.scores.get();
+    expect(entries[0]).toMatchObject({ teamId: "roses", points: 5, description: "Bravo" });
+    await source.scores.add({ ...points, points: -3 });
+    await source.scores.remove(entries[0].id);
+    expect((await source.scores.get()).entries).toHaveLength(entries.length);
+  });
+
+  it.each([0, 1.5, 1001, NaN])("refuse %s points", async (n) => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await expect(source.scores.add({ ...points, points: n })).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("stay with the admins while the page is closed", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await source.scores.setVisible(false);
+    expect((await source.scores.get()).entries).not.toEqual([]);
+    controls.setPersona("guest");
+    expect(await source.scores.get()).toMatchObject({ visible: false, entries: [] });
+    expect(await source.tournament.get()).toEqual({ pairs: [], matches: [] });
+    expect(await source.bingo.list()).toEqual([]);
+  });
+
+  it("are changed by admins only", async () => {
+    const { scores, teams, categories, tournament, bingo } = open().source;
+    const team = { name: "X", color: "blue", emoji: "" } as const;
+    const category = { label: "X", emoji: "", presets: [1] };
+    const pair = { name: "X", teamId: "roses", pool: "A" };
+    const match = { pair1Id: "pair-A0", pair2Id: "pair-A1", score1: 1, score2: 0, round: "pool", completed: true } as const;
+    const square = { position: 0, label: "X", difficulty: "easy", isBonus: false } as const;
+    const tries = [
+      () => scores.setVisible(false), () => scores.add(points), () => scores.remove("entry-0"),
+      () => teams.add(team), () => teams.update("roses", team), () => teams.remove("roses"),
+      () => categories.add(category), () => categories.update("flag", category), () => categories.remove("flag"),
+      () => tournament.addPair(pair), () => tournament.updatePair("pair-A0", pair), () => tournament.removePair("pair-A0"),
+      () => tournament.addMatch(match), () => tournament.updateMatch("pool-pair-A0-pair-A1", match),
+      () => tournament.removeMatch("pool-pair-A0-pair-A1"), () => bingo.save([square]), () => bingo.clear(0),
+    ];
+    for (const attempt of tries) await expect(attempt()).rejects.toMatchObject({ code: "not_allowed" });
+  });
+
+  it("go with their team, like its pairs and matches", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await source.teams.remove("roses");
+    const { teams, entries } = await source.scores.get();
+    expect(teams).toHaveLength(3);
+    expect(entries.some((e) => e.teamId === "roses")).toBe(false);
+    const { pairs, matches } = await source.tournament.get();
+    expect(pairs).toHaveLength(6);
+    expect(matches.every((m) => pairs.some((p) => p.id === m.pair1Id) && pairs.some((p) => p.id === m.pair2Id))).toBe(true);
+  });
+
+  it("keep a category that has points", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await expect(source.categories.remove("flag")).rejects.toMatchObject({ code: "in_use" });
+    await source.categories.add({ label: "Sac", emoji: "", presets: [10, 5, 5] });
+    const added = (await source.scores.get()).categories.at(-1)!;
+    expect(added.presets).toEqual([5, 10]);
+    await source.categories.remove(added.id);
+  });
+});
+
+describe("demo tournament", () => {
+  const match = { pair1Id: "pair-A0", pair2Id: "pair-B1", score1: 10, score2: 9, round: "final", completed: true } as const;
+
+  it("needs a winner in the knockout, and two different pairs", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    const { addMatch } = source.tournament;
+    await expect(addMatch({ ...match, score2: 10 })).rejects.toMatchObject({ code: "needs_winner" });
+    await expect(addMatch({ ...match, pair2Id: "pair-A0" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(addMatch({ ...match, score1: -1 })).rejects.toMatchObject({ code: "invalid" });
+    await expect(addMatch({ ...match, pair2Id: "nobody" })).rejects.toMatchObject({ code: "not_found" });
+    await addMatch({ ...match, completed: false });
+    expect((await source.tournament.get()).matches.at(-1)).toMatchObject({ completed: false, score1: 0, score2: 0 });
+    await addMatch({ ...match, round: "pool", score1: 9 });
+  });
+
+  it("removes the matches of a pair that leaves", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await source.tournament.removePair("pair-A0");
+    expect((await source.tournament.get()).matches).toHaveLength(14 - 4);
+  });
+});
+
+describe("demo bingo", () => {
+  it("fills, changes and empties squares", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    await source.bingo.clear(3);
+    expect(await source.bingo.list()).toHaveLength(24);
+    await source.bingo.save([{ position: 3, label: " Nouveau ", difficulty: "hard", isBonus: false }]);
+    expect((await source.bingo.list())[3]).toMatchObject({ position: 3, label: "Nouveau" });
+    await expect(source.bingo.save([{ position: 25, label: "X", difficulty: "easy", isBonus: false }])).rejects.toMatchObject({ code: "invalid" });
+  });
+});
+
 describe("demo profile", () => {
   it("belongs to whoever the visitor is", async () => {
     const { source, controls } = open();

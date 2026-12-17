@@ -12,11 +12,13 @@ const READY_PAGES = [
   "/map",
   "/planning",
   "/profile",
+  "/scores",
   "/sleeping",
   "/admin/announcements",
   "/admin/lineup",
   "/admin/planning",
   "/admin/presence",
+  "/admin/scores",
 ];
 
 /** Where someone with an account enters the invite code. The demo has no accounts. */
