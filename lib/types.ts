@@ -22,20 +22,6 @@ export type User = {
   present_mon_midday?:  boolean;
 };
 
-export type Tent = {
-  id: string;
-  event_id: string;
-  host_id: string;
-  name: string;
-  type: string;
-  capacity: number;
-};
-
-export type TentGuest = {
-  tent_id: string;
-  user_id: string;
-};
-
 export type Announcement = {
   id: string;
   event_id: string;
@@ -124,7 +110,3 @@ export const TEAM_COLORS: Record<
   yellow: { bg: "#FEF9C3", text: "#854D0E", border: "#FDE047" },
   white:  { bg: "#F9FAFB", text: "#374151", border: "#D1D5DB" },
 };
-
-// Joined types used in queries
-export type TentWithHost = Tent & { host: User };
-export type TentWithGuests = Tent & { guests: User[] };

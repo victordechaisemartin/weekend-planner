@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import PastelButton from "@/components/ui/PastelButton";
+import PeopleList from "@/components/ui/PeopleList";
 import { freeSeats, type Car } from "@/lib/data";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -61,37 +62,16 @@ export default function CarCard({ car, me, isAdmin, busy, onJoin, onLeave, onEdi
           : undefined
       }
     >
-      <ul aria-label={t.travel.passengers} className="space-y-1">
-        {car.passengers.map((p) => (
-          <li key={p.id} className="flex items-center gap-2 py-0.5 text-sm text-charcoal">
-            <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-pink/25">
-              🌸
-            </span>
-            <span className="min-w-0 flex-1 break-words">{p.name}</span>
-            {canManage && p.id !== me && (
-              <button
-                type="button"
-                aria-label={t.travel.removePassenger(p.name)}
-                onClick={() => setAsking(p)}
-                className="h-9 w-9 rounded-full text-charcoal/70 hover:bg-charcoal/10"
-              >
-                ✕
-              </button>
-            )}
-          </li>
-        ))}
-        {free > 0 && (
-          <li className="flex items-center gap-2 py-0.5 text-sm text-charcoal/70">
-            <span
-              aria-hidden
-              className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-dashed border-charcoal/25"
-            >
-              +
-            </span>
-            {t.news.freeSeats(free)}
-          </li>
-        )}
-      </ul>
+      <PeopleList
+        label={t.travel.passengers}
+        people={car.passengers}
+        left={free > 0 ? t.news.freeSeats(free) : undefined}
+        remove={{
+          label: t.travel.removePassenger,
+          allowed: (p) => canManage && p.id !== me,
+          onRemove: setAsking,
+        }}
+      />
 
       {asking === "car" && (
         <ConfirmPanel

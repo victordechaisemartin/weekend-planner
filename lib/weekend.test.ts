@@ -51,6 +51,17 @@ describe("settings checks", () => {
   });
 });
 
+describe("places to sleep in the settings", () => {
+  const problems = (sleeping: string[]) => findProblems({ ...weekend, sleeping: sleeping as never });
+
+  it("are known kinds, each one once, and at least one", () => {
+    expect(problems(["room"])).toEqual([]);
+    expect(problems([])).toEqual(["sleeping is empty"]);
+    expect(problems(["tent", "tent", "tent"])).toEqual(['sleeping: "tent" is there twice']);
+    expect(problems(["igloo"])).toEqual(['sleeping: "igloo" should be one of: tent, van, room, other']);
+  });
+});
+
 describe("moments", () => {
   const french = { morning: "matin", midday: "midi", evening: "soir" };
 

@@ -162,7 +162,7 @@ select t.rows('admin can delete a bike', 1, 'delete from public.bikes');
 
 -- ---------- live updates ----------
 reset role;
-select t.rows('changes to journeys reach every screen', 3, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('cars', 'car_passengers', 'bikes')$$);
+select t.rows('changes to journeys and beds reach every screen', 5, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('cars', 'car_passengers', 'bikes', 'sleeping_places', 'sleeping_guests')$$);
 select t.rows('hidden artists are never broadcast', 0, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'artists'$$);
 
 -- ---------- sleeping ----------
@@ -177,6 +177,20 @@ select t.act_as('00000000-0000-0000-0000-00000000000a');
 select t.fails('third person does not', 'place_full', $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000001', auth.uid())$$);
 select t.rows('admin adds a room for others', 1, $$insert into public.sleeping_places (id, host_id, name, kind, capacity, host_sleeps_here) values ('50000000-0000-0000-0000-000000000002', auth.uid(), 'Room 1', 'room', 2, false)$$);
 select t.rows('admin is not placed in that room', 0, $$select * from public.sleeping_guests where place_id = '50000000-0000-0000-0000-000000000002'$$);
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.rows('a guest cannot edit a place', 0, $$update public.sleeping_places set name = 'mine'$$);
+select t.rows('a guest cannot delete a place', 0, 'delete from public.sleeping_places');
+select t.rows('a guest cannot remove someone', 0, 'delete from public.sleeping_guests where guest_id <> auth.uid()');
+select t.fails('a guest cannot place someone else', 'row-level security', $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a')$$);
+select t.fails('a guest cannot add a place for someone else', 'row-level security', $$insert into public.sleeping_places (host_id, name, kind, capacity) values ('00000000-0000-0000-0000-00000000000b', 'Tent', 'tent', 2)$$);
+select t.rows('a guest moves: takes the new bed', 1, $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000002', auth.uid())$$);
+select t.rows('a guest moves: leaves the old one', 1, $$delete from public.sleeping_guests where guest_id = auth.uid() and place_id <> '50000000-0000-0000-0000-000000000002'$$);
+select t.rows('a guest moves back', 1, $$insert into public.sleeping_guests values ('50000000-0000-0000-0000-000000000001', auth.uid())$$);
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.fails('a place cannot be smaller than its guests', 'too_many_guests', $$update public.sleeping_places set capacity = 1 where host_id = auth.uid()$$);
+select t.rows('the host can remove a guest', 1, $$delete from public.sleeping_guests where guest_id = '00000000-0000-0000-0000-00000000000c' and place_id = '50000000-0000-0000-0000-000000000001'$$);
+select t.fails('a host cannot hand their place to someone else', 'row-level security', $$update public.sleeping_places set host_id = '00000000-0000-0000-0000-00000000000c' where host_id = auth.uid()$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
 
 -- ---------- admin ----------
 select t.rows('admin sees hidden artists', 1, $$select * from public.lineup() where name = 'DJ Secret'$$);

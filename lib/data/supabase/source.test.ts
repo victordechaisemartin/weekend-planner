@@ -167,6 +167,57 @@ describe("supabase bikes", () => {
   });
 });
 
+describe("supabase sleeping places", () => {
+  const draft = { name: " Palace ", kind: "tent", capacity: 3 } as const;
+
+  it("reads places with the host first", async () => {
+    const { source, calls } = open(() => ({
+      body: [{
+        id: "1", name: "Palace", kind: "tent", capacity: 3, host: { id: "z", name: "Zoé" },
+        sleeping_guests: [
+          { guests: { id: "a", name: "Alix", snores: true } }, { guests: { id: "z", name: "Zoé", snores: false } },
+        ],
+      }],
+    }));
+    const [place] = await source.sleeping.list();
+    expect(place.sleepers.map((s) => s.name)).toEqual(["Zoé", "Alix"]);
+    expect(calls[0].path).toContain("host:guests!host_id(id,name)");
+  });
+
+  it("takes the new bed before leaving the old one", async () => {
+    const { source, calls } = open((_, method) => ({ status: method === "POST" ? 201 : 204 }));
+    await source.sleeping.join("2");
+    expect(calls.map((c) => c.method)).toEqual(["POST", "DELETE"]);
+    expect(calls[0].body).toEqual({ place_id: "2", guest_id: "me" });
+    expect(calls[1].path).toContain("guest_id=eq.me");
+    expect(calls[1].path).toContain("place_id=neq.2");
+  });
+
+  it("leaves nothing when the new place is full", async () => {
+    const { source, calls } = open(() => ({ status: 400, body: { code: "P0001", message: "place_full" } }));
+    await expect(source.sleeping.join("2")).rejects.toMatchObject({ code: "place_full" });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("frees the host's old bed only if they sleep in the new place", async () => {
+    const staying = open(() => ({ status: 201, body: { id: "9" } }));
+    await staying.source.sleeping.add(draft, false);
+    expect(staying.calls).toHaveLength(1);
+    expect(staying.calls[0].body).toEqual({
+      host_id: "me", host_sleeps_here: false, name: "Palace", kind: "tent", capacity: 3,
+    });
+    const moving = open(() => ({ status: 201, body: { id: "9" } }));
+    await moving.source.sleeping.add(draft, true);
+    expect(moving.calls[1]).toMatchObject({ method: "DELETE", path: expect.stringContaining("place_id=neq.9") });
+  });
+
+  it("never changes the host, and explains a place that is too small", async () => {
+    const { source, calls } = open(() => ({ status: 400, body: { code: "P0001", message: "too_many_guests" } }));
+    await expect(source.sleeping.update("1", draft)).rejects.toMatchObject({ code: "too_many_guests" });
+    expect(calls[0].body).toEqual({ name: "Palace", kind: "tent", capacity: 3 });
+  });
+});
+
 describe("supabase session", () => {
   it("tells signed out, not joined, guest and admin apart", async () => {
     expect(await open(() => ({}), null).source.session.get()).toEqual({ status: "signed-out" });

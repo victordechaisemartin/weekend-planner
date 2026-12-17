@@ -3,8 +3,8 @@
 A template app to organise a weekend with friends: news, planning, line-up, carpooling, sleeping
 places, maps, scores, a tournament and bingo. Made for phones first.
 
-> **Work in progress.** News, profile, attendance, cars, bikes and the travel map are ready. The other
-> pages are greyed out until they are connected to the new database. See [Status](#status).
+> **Work in progress.** News, profile, attendance, cars, bikes, the travel map and sleeping places
+> are ready. The other pages are greyed out until they are connected to the new database. See [Status](#status).
 
 ## Try the demo
 
@@ -29,7 +29,7 @@ as a guest or as an admin, and to start again. What you change stays in your bro
 ## Make it yours
 
 Edit `weekend.config.ts`: language (`fr` or `en`), name, emoji, dates, moments when guests say whether
-they are there, place and dress code. The app refuses to start if a value is wrong, and tells you which
+they are there, kinds of sleeping places, venue and dress code. The app refuses to start if a value is wrong, and tells you which
 one.
 
 Keep private addresses, phone numbers and guest names out of the code, above all if your copy of
@@ -87,7 +87,7 @@ on every push, and also tests the database access rules.
 - [x] Sign-up with an invite code, profile and attendance
 - [x] First sign-up on a real Supabase project
 - [x] Cars, bikes and travel map
-- [ ] Sleeping places
+- [x] Sleeping places
 - [ ] Planning and line-up
 - [ ] Scores, tournament and bingo
 - [ ] Site map

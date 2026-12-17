@@ -5,14 +5,18 @@ import {
   cleanCar,
   cleanMessage,
   cleanProfile,
+  cleanSleeping,
   countReactions,
   DataError,
+  sortSleeping,
   type BikeDraft,
   type CarDraft,
   type DataErrorCode,
   type DataSource,
   type DrinkLevel,
   type Place,
+  type Sleeper,
+  type SleepingDraft,
   type Subscribe,
 } from "../types";
 
@@ -57,6 +61,11 @@ type BikeRow = {
   note: string | null;
   rider: PersonRow;
 };
+type SleepingRow = SleepingDraft & {
+  id: string;
+  host: PersonRow;
+  sleeping_guests: { guests: Sleeper }[];
+};
 
 const DUPLICATE = "23505";
 const NOT_ALLOWED = "42501";
@@ -69,6 +78,8 @@ const RULES: Record<string, DataErrorCode> = {
   car_full: "car_full",
   too_many_passengers: "too_many_passengers",
   driver_cannot_join: "not_allowed",
+  place_full: "place_full",
+  too_many_guests: "too_many_guests",
 };
 
 function toDataError(error: { code?: string; message: string }): DataError {
@@ -109,6 +120,9 @@ function requireOneRow(rows: unknown[] | null) {
   if (!rows?.length) throw new DataError("not_allowed", "Nothing was changed");
 }
 
+/** Tables where each row belongs to the guest who added it */
+type OwnedTable = "cars" | "bikes" | "sleeping_places";
+
 const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   seats,
   address: from.address,
@@ -143,7 +157,7 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
   /** Tells a change that a rule forbids from one to a row that is gone. */
   async function requireChanged(
     rows: unknown[] | null,
-    table: "cars" | "bikes" | "car_passengers",
+    table: OwnedTable | "car_passengers" | "sleeping_guests",
     match: Record<string, string>
   ) {
     if (rows?.length) return;
@@ -155,15 +169,25 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
     throw new DataError(count ? "not_allowed" : "not_found", "Nothing was changed");
   }
 
-  async function updateRow(table: "cars" | "bikes", id: string, fields: object) {
+  async function updateRow(table: OwnedTable, id: string, fields: object) {
     const { data, error } = await client.from(table).update(fields).eq("id", id).select("id");
     if (error) throw toDataError(error);
     await requireChanged(data, table, { id });
   }
-  async function removeRow(table: "cars" | "bikes", id: string) {
+  async function removeRow(table: OwnedTable, id: string) {
     const { data, error } = await client.from(table).delete().eq("id", id).select("id");
     if (error) throw toDataError(error);
     await requireChanged(data, table, { id });
+  }
+
+  /** Everyone has one bed. The new one is taken first, so nobody can end up without. */
+  async function leaveOtherBeds(me: string, placeId: string) {
+    const { error } = await client
+      .from("sleeping_guests")
+      .delete()
+      .eq("guest_id", me)
+      .neq("place_id", placeId);
+    if (error) throw toDataError(error);
   }
 
   const listenTo =
@@ -448,6 +472,57 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       update: async (id, draft) => updateRow("bikes", id, bikeFields(cleanBike(draft))),
       remove: (id) => removeRow("bikes", id),
       subscribe: listenTo("bikes", ["bikes", "guests"]),
+    },
+
+    sleeping: {
+      async list() {
+        const { data, error } = await client
+          .from("sleeping_places")
+          .select(
+            "id, name, kind, capacity, host:guests!host_id(id, name), " +
+              "sleeping_guests(guests(id, name, snores))"
+          )
+          .returns<SleepingRow[]>();
+        if (error) throw toDataError(error);
+        return sortSleeping(
+          data.map(({ sleeping_guests, ...place }) => ({
+            ...place,
+            sleepers: sleeping_guests.map((s) => s.guests),
+          }))
+        );
+      },
+      async add(draft, hostSleepsHere) {
+        const me = await requireMe();
+        // The database puts the host in the place when they sleep there.
+        const { data, error } = await client
+          .from("sleeping_places")
+          .insert({ host_id: me, host_sleeps_here: hostSleepsHere, ...cleanSleeping(draft) })
+          .select("id")
+          .single<{ id: string }>();
+        if (error) throw toDataError(error);
+        if (hostSleepsHere) await leaveOtherBeds(me, data.id);
+      },
+      update: async (id, draft) => updateRow("sleeping_places", id, cleanSleeping(draft)),
+      remove: (id) => removeRow("sleeping_places", id),
+      async join(id) {
+        const me = await requireMe();
+        const { error } = await client
+          .from("sleeping_guests")
+          .insert({ place_id: id, guest_id: me });
+        if (error && error.code !== DUPLICATE) throw toDataError(error);
+        await leaveOtherBeds(me, id);
+      },
+      async leave(id, guestId) {
+        const bed = { place_id: id, guest_id: guestId };
+        const { data, error } = await client
+          .from("sleeping_guests")
+          .delete()
+          .match(bed)
+          .select("guest_id");
+        if (error) throw toDataError(error);
+        await requireChanged(data, "sleeping_guests", bed);
+      },
+      subscribe: listenTo("sleeping", ["sleeping_places", "sleeping_guests", "guests"]),
     },
 
     news: {

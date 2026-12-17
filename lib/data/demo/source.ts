@@ -6,15 +6,17 @@ import {
   cleanCar,
   cleanMessage,
   cleanProfile,
+  cleanSleeping,
   countReactions,
   DataError,
+  sortSleeping,
   type DataSource,
 } from "../types";
 import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 3;
+const VERSION = 4;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
@@ -84,6 +86,13 @@ export function createDemoSource(options: {
     id,
     name: weekend().guests.find((g) => g.id === id)?.name ?? "",
   });
+
+  const inPlace = (placeId: string) => weekend().sleepers.filter((s) => s.placeId === placeId);
+  /** The sleepers once the visitor has moved to this place */
+  const movedTo = (placeId: string) => [
+    ...weekend().sleepers.filter((s) => s.guestId !== me()),
+    { placeId, guestId: me() },
+  ];
 
   const momentsOf = (guestId: string) =>
     weekend()
@@ -203,6 +212,60 @@ export function createDemoSource(options: {
       async remove(id) {
         requireMine(weekend().bikes, id, (b) => b.riderId);
         change({ bikes: weekend().bikes.filter((b) => b.id !== id) });
+      },
+      subscribe: store.subscribe,
+    },
+
+    sleeping: {
+      async list() {
+        const { sleepingPlaces, sleepers, guests } = weekend();
+        return sortSleeping(
+          sleepingPlaces.map(({ hostId, ...place }) => ({
+            ...place,
+            host: person(hostId),
+            sleepers: guests
+              .filter((g) => sleepers.some((s) => s.placeId === place.id && s.guestId === g.id))
+              .map(({ id, name, snores }) => ({ id, name, snores })),
+          }))
+        );
+      },
+      async add(draft, hostSleepsHere) {
+        const place = { id: crypto.randomUUID(), hostId: me(), ...cleanSleeping(draft) };
+        if (place.kind === "room") requireAdmin();
+        change({
+          sleepingPlaces: [...weekend().sleepingPlaces, place],
+          sleepers: hostSleepsHere ? movedTo(place.id) : weekend().sleepers,
+        });
+      },
+      async update(id, draft) {
+        requireMine(weekend().sleepingPlaces, id, (p) => p.hostId);
+        const fields = cleanSleeping(draft);
+        if (fields.kind === "room") requireAdmin();
+        if (inPlace(id).length > fields.capacity) throw new DataError("too_many_guests");
+        change({
+          sleepingPlaces: weekend().sleepingPlaces.map((p) => (p.id === id ? { ...p, ...fields } : p)),
+        });
+      },
+      async remove(id) {
+        requireMine(weekend().sleepingPlaces, id, (p) => p.hostId);
+        change({
+          sleepingPlaces: weekend().sleepingPlaces.filter((p) => p.id !== id),
+          sleepers: weekend().sleepers.filter((s) => s.placeId !== id),
+        });
+      },
+      async join(id) {
+        const place = weekend().sleepingPlaces.find((p) => p.id === id);
+        if (!place) throw new DataError("not_found");
+        if (inPlace(id).some((s) => s.guestId === me())) return;
+        if (inPlace(id).length >= place.capacity) throw new DataError("place_full");
+        change({ sleepers: movedTo(id) });
+      },
+      async leave(id, guestId) {
+        if (guestId !== me()) requireMine(weekend().sleepingPlaces, id, (p) => p.hostId);
+        if (!inPlace(id).some((s) => s.guestId === guestId)) throw new DataError("not_found");
+        change({
+          sleepers: weekend().sleepers.filter((s) => !(s.placeId === id && s.guestId === guestId)),
+        });
       },
       subscribe: store.subscribe,
     },

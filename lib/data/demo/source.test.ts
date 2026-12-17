@@ -166,6 +166,86 @@ describe("demo bikes", () => {
   });
 });
 
+describe("demo sleeping places", () => {
+  const draft = { name: " Ma tente ", kind: "tent", capacity: 2 } as const;
+  const where = async (source: ReturnType<typeof open>["source"], name: string) =>
+    (await source.sleeping.list())
+      .filter((p) => p.sleepers.some((s) => s.name === name))
+      .map((p) => p.name);
+
+  it("lists them by kind, with the host first and who snores", async () => {
+    const list = await open().source.sleeping.list();
+    expect(list.map((p) => p.kind)).toEqual(["tent", "tent", "van", "room"]);
+    const palace = list.find((p) => p.id === "tent-chloe")!;
+    expect(palace.sleepers.map((s) => s.name)).toEqual(["Chloé", "Gaëlle", "Inès"]);
+    expect(list.find((p) => p.kind === "van")!.sleepers[0]).toEqual({ id: "hugo", name: "Hugo", snores: true });
+  });
+
+  it("gives one bed per person: taking another frees the first", async () => {
+    const { source } = open();
+    await source.sleeping.join("tent-chloe");
+    await source.sleeping.join("tent-chloe");
+    expect(await where(source, "Basile")).toEqual(["Le Palais Lavande"]);
+    await source.sleeping.join("room-alix");
+    expect(await where(source, "Basile")).toEqual(["La chambre du haut"]);
+    await source.sleeping.leave("room-alix", "basile");
+    expect(await where(source, "Basile")).toEqual([]);
+  });
+
+  it("keeps your bed when the one you want is taken", async () => {
+    const { source } = open();
+    await source.sleeping.join("tent-chloe");
+    await expect(source.sleeping.join("van-hugo")).rejects.toMatchObject({ code: "place_full" });
+    await expect(source.sleeping.join("nope")).rejects.toMatchObject({ code: "not_found" });
+    expect(await where(source, "Basile")).toEqual(["Le Palais Lavande"]);
+  });
+
+  it("moves the host in only if they say so", async () => {
+    const { source } = open();
+    await source.sleeping.join("tent-chloe");
+    await source.sleeping.add(draft, false);
+    expect(await where(source, "Basile")).toEqual(["Le Palais Lavande"]);
+    await source.sleeping.add({ ...draft, name: "L'autre" }, true);
+    expect(await where(source, "Basile")).toEqual(["L'autre"]);
+    expect((await source.sleeping.list()).find((p) => p.name === "Ma tente")).toMatchObject({
+      host: { name: "Basile" }, capacity: 2, sleepers: [],
+    });
+  });
+
+  it("keeps rooms for admins", async () => {
+    const { source, controls } = open();
+    const room = { ...draft, kind: "room" } as const;
+    await expect(source.sleeping.add(room, false)).rejects.toMatchObject({ code: "not_allowed" });
+    await source.sleeping.add(draft, true);
+    const mine = (await source.sleeping.list()).find((p) => p.host.id === "basile")!;
+    await expect(source.sleeping.update(mine.id, room)).rejects.toMatchObject({ code: "not_allowed" });
+    controls.setPersona("admin");
+    await source.sleeping.update(mine.id, room);
+    expect((await source.sleeping.list()).filter((p) => p.kind === "room")).toHaveLength(2);
+  });
+
+  it("lets only the host and admins change a place", async () => {
+    const { source, controls } = open();
+    const refused = { code: "not_allowed" };
+    await expect(source.sleeping.update("tent-chloe", draft)).rejects.toMatchObject(refused);
+    await expect(source.sleeping.remove("tent-chloe")).rejects.toMatchObject(refused);
+    await expect(source.sleeping.leave("tent-chloe", "ines")).rejects.toMatchObject(refused);
+    controls.setPersona("admin");
+    await expect(source.sleeping.update("tent-chloe", draft)).rejects.toMatchObject({ code: "too_many_guests" });
+    await source.sleeping.leave("tent-chloe", "ines");
+    await source.sleeping.update("tent-chloe", draft);
+    await source.sleeping.remove("tent-chloe");
+    expect(await where(source, "Chloé")).toEqual([]);
+  });
+
+  it.each([{ name: "  " }, { name: "x".repeat(41) }, { capacity: 0 }, { capacity: 2.5 }])(
+    "refuses %o",
+    async (change) => {
+      await expect(open().source.sleeping.add({ ...draft, ...change }, true)).rejects.toMatchObject({ code: "invalid" });
+    }
+  );
+});
+
 describe("demo profile", () => {
   it("belongs to whoever the visitor is", async () => {
     const { source, controls } = open();

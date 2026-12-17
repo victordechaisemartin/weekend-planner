@@ -41,6 +41,8 @@ describe("example weekend", () => {
       ...w.cars.map((c) => c.driverId),
       ...w.carPassengers.map((p) => p.guestId),
       ...w.bikes.map((b) => b.riderId),
+      ...w.sleepingPlaces.map((p) => p.hostId),
+      ...w.sleepers.map((s) => s.guestId),
       ...w.attendance.map((a) => a.guestId),
     ];
     expect(guests.size).toBe(12);
@@ -50,5 +52,11 @@ describe("example weekend", () => {
       expect(inside.length).toBeLessThanOrEqual(car.seats);
       expect(inside.some((p) => p.guestId === car.driverId)).toBe(false);
     }
+    for (const place of w.sleepingPlaces) {
+      expect(w.sleepers.filter((s) => s.placeId === place.id).length).toBeLessThanOrEqual(place.capacity);
+    }
+    // One bed each, and two people still to place
+    expect(new Set(w.sleepers.map((s) => s.guestId)).size).toBe(w.sleepers.length);
+    expect(guests.size - w.sleepers.length).toBe(2);
   });
 });

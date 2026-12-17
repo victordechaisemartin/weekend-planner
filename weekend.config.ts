@@ -30,6 +30,10 @@ export const weekend = defineWeekend({
     { day: 3, part: "midday" },
   ],
 
+  // Places to sleep that people can add: "tent", "van", "room", "other".
+  // Only admins can add a "room".
+  sleeping: ["tent", "van", "room", "other"],
+
   place: {
     name: "Le Grand Pré",
     address: "Bourges, France",

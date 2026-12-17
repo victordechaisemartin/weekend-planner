@@ -1,3 +1,5 @@
+import { SLEEPING_KINDS, type SleepingKind } from "@/lib/weekend";
+
 // What the screens know about data. They never talk to Supabase or to the demo
 // directly, so both behave the same.
 
@@ -83,6 +85,20 @@ export type Bike = {
 };
 export type BikeDraft = { from: Place; departsAt: string | null; model: string; note: string };
 
+export type Sleeper = Person & { snores: boolean };
+
+export type SleepingPlace = {
+  id: string;
+  host: Person;
+  name: string;
+  kind: SleepingKind;
+  /** For everyone, host included */
+  capacity: number;
+  /** The host first, when they sleep there, then in alphabetical order */
+  sleepers: Sleeper[];
+};
+export type SleepingDraft = Pick<SleepingPlace, "name" | "kind" | "capacity">;
+
 export type Counts = { guests: number; cars: number; freeSeats: number };
 
 /** Call the returned function to stop listening. */
@@ -123,6 +139,18 @@ export type DataSource = {
     remove: (id: string) => Promise<void>;
     subscribe: Subscribe;
   };
+  /** Everyone has one bed: taking a place frees the one they had. */
+  sleeping: {
+    /** By kind, then by name */
+    list: () => Promise<SleepingPlace[]>;
+    add: (draft: SleepingDraft, hostSleepsHere: boolean) => Promise<void>;
+    update: (id: string, draft: SleepingDraft) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+    join: (id: string) => Promise<void>;
+    /** Yourself, or someone else if you are the host or an admin */
+    leave: (id: string, guestId: string) => Promise<void>;
+    subscribe: Subscribe;
+  };
   news: {
     /** Pinned first, then newest first */
     list: () => Promise<Announcement[]>;
@@ -143,6 +171,8 @@ export type DataErrorCode =
   | "failed"
   | "car_full"
   | "too_many_passengers"
+  | "place_full"
+  | "too_many_guests"
   // signing in and joining
   | "bad_login"
   | "email_taken"
@@ -239,6 +269,34 @@ export function cleanBike(draft: BikeDraft): BikeDraft {
     model: cleanText(draft.model, MODEL_MAX),
     note: cleanText(draft.note, NOTE_MAX),
   };
+}
+
+export const CAPACITY_MAX = 60;
+export const PLACE_NAME_MAX = 40;
+
+export function cleanSleeping({ name, kind, capacity }: SleepingDraft): SleepingDraft {
+  const clean = cleanText(name, PLACE_NAME_MAX);
+  if (!clean) throw new DataError("invalid", "The name is empty");
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > CAPACITY_MAX) {
+    throw new DataError("invalid", "Unusable capacity");
+  }
+  return { name: clean, kind, capacity };
+}
+
+export function sortSleeping(places: SleepingPlace[]): SleepingPlace[] {
+  const order = (p: SleepingPlace) => SLEEPING_KINDS.indexOf(p.kind);
+  return places
+    .map((p) => ({
+      ...p,
+      sleepers: [...p.sleepers].sort(
+        (a, b) => Number(b.id === p.host.id) - Number(a.id === p.host.id) || byName(a, b)
+      ),
+    }))
+    .sort((a, b) => order(a) - order(b) || byName(a, b));
+}
+
+export function freeBeds(place: { capacity: number; sleepers: unknown[] }): number {
+  return Math.max(0, place.capacity - place.sleepers.length);
 }
 
 export function freeSeats(car: { seats: number; passengers: unknown[] }): number {

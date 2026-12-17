@@ -22,7 +22,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Supabase, Leaflet
 - `lib/routes.ts`: which pages are converted, and who is sent where.
 - `components/SessionGate.tsx`: in real mode, sends people to sign in, then to the invite code.
 - `components/ui/form.tsx`: text fields, choices, levels and switches. `Sheet.tsx` opens a form over the
-  page, `ConfirmPanel.tsx` asks before a deletion.
+  page, `ConfirmPanel.tsx` asks before a deletion, `useChanges.tsx` runs changes and reports them.
 - `lib/when.ts`: departure times are typed and shown on the clock of the event's time zone.
 - `lib/geocode.ts`: finds an address once, when it is saved. Never look one up to draw the map.
 - `lib/map-services.ts`: who provides the map and the address search.
@@ -33,8 +33,8 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Supabase, Leaflet
 ## Converting a page
 
 News (`app/announcements`, `app/admin/announcements`) is the model, the profile for forms, and the
-cars (`app/cars`) for lists that guests fill in together. The other pages still query the old tables
-(`users`, `djs`, `tents`, `bp_duos`...) and are unreachable.
+sleeping places (`app/sleeping`) for lists that guests fill in together. The other pages still query the
+old tables (`users`, `djs`, `tents`, `bp_duos`...) and are unreachable.
 
 1. Add the feature to `DataSource`, then to the demo and Supabase sources. The demo must refuse what
    the database refuses.

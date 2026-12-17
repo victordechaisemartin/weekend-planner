@@ -9,10 +9,10 @@ import CarForm from "@/components/features/cars/CarForm";
 import LoadFailed from "@/components/ui/LoadFailed";
 import PageHeader from "@/components/ui/PageHeader";
 import PastelButton from "@/components/ui/PastelButton";
-import { useToast } from "@/components/ui/Toast";
+import { useChanges } from "@/components/ui/useChanges";
 import { data, freeSeats, type Bike, type Car } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
-import { explain, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { useEventStart } from "@/lib/useEventStart";
 
 /** The form that is open, with what it changes ("new" when it adds one) */
@@ -24,30 +24,9 @@ export default function CarsPage() {
   const cars = useLive(data.cars.list, data.cars.subscribe);
   const bikes = useLive(data.bikes.list, data.bikes.subscribe);
   const startsAt = useEventStart();
-  const { toast, show } = useToast();
   const [open, setOpen] = useState<Open>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function run(change: () => Promise<void>, done: string) {
-    setBusy(true);
-    try {
-      await change();
-      show(done);
-    } catch (error) {
-      show(explain(error));
-    } finally {
-      await Promise.all([cars.reload(), bikes.reload()]);
-      setBusy(false);
-    }
-  }
-
-  /** For the forms: an error goes back to the form, which stays open. */
-  async function save(change: () => Promise<void>, done: string) {
-    await change();
-    setOpen(null);
-    show(done);
-    await Promise.all([cars.reload(), bikes.reload()]);
-  }
+  const close = () => setOpen(null);
+  const { busy, run, save, toast } = useChanges(() => Promise.all([cars.reload(), bikes.reload()]));
 
   const free = cars.value?.reduce((sum, car) => sum + freeSeats(car), 0) ?? 0;
   const iDrive = cars.value?.some((c) => c.driver.id === me);
@@ -128,12 +107,12 @@ export default function CarsPage() {
         <CarForm
           car={open.car === "new" ? undefined : open.car}
           startsAt={startsAt}
-          onClose={() => setOpen(null)}
+          onClose={close}
           onSave={(draft) => {
             const { car } = open;
             return car === "new"
-              ? save(() => data.cars.add(draft), t.travel.carAdded)
-              : save(() => data.cars.update(car.id, draft), t.travel.carUpdated);
+              ? save(() => data.cars.add(draft), t.travel.carAdded, close)
+              : save(() => data.cars.update(car.id, draft), t.travel.carUpdated, close);
           }}
         />
       )}
@@ -141,12 +120,12 @@ export default function CarsPage() {
         <BikeForm
           bike={open.bike === "new" ? undefined : open.bike}
           startsAt={startsAt}
-          onClose={() => setOpen(null)}
+          onClose={close}
           onSave={(draft) => {
             const { bike } = open;
             return bike === "new"
-              ? save(() => data.bikes.add(draft), t.travel.bikeAdded)
-              : save(() => data.bikes.update(bike.id, draft), t.travel.bikeUpdated);
+              ? save(() => data.bikes.add(draft), t.travel.bikeAdded, close)
+              : save(() => data.bikes.update(bike.id, draft), t.travel.bikeUpdated, close);
           }}
         />
       )}

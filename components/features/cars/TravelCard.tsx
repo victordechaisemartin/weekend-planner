@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
+import ManageButtons, { type Manage } from "@/components/ui/ManageButtons";
 import type { Place } from "@/lib/data";
 import { departure, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // The parts that the car and bike cards have in common.
-
-const iconButton =
-  "h-9 w-9 rounded-full bg-charcoal/10 text-sm transition-colors hover:bg-charcoal/15";
 
 export default function TravelCard({
   title,
@@ -28,7 +26,7 @@ export default function TravelCard({
   note: string;
   children?: ReactNode;
   /** For the owner and admins */
-  manage?: { edit: string; remove: string; onEdit: () => void; onRemove: () => void };
+  manage?: Manage;
 }) {
   const lost = [from, ...stops].filter((p): p is Place => p !== null && p.lat === null);
   return (
@@ -43,16 +41,7 @@ export default function TravelCard({
           <h3 className="break-words font-bold text-charcoal">{title}</h3>
           {badge}
         </div>
-        {manage && (
-          <div className="flex shrink-0 gap-1.5">
-            <button type="button" aria-label={manage.edit} onClick={manage.onEdit} className={iconButton}>
-              ✏️
-            </button>
-            <button type="button" aria-label={manage.remove} onClick={manage.onRemove} className={iconButton}>
-              🗑️
-            </button>
-          </div>
-        )}
+        {manage && <ManageButtons {...manage} />}
       </div>
 
       <div className="space-y-1.5 text-sm text-charcoal/80">

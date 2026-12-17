@@ -52,7 +52,7 @@ const navItems = [
     ),
   },
   {
-    href: "/tents",
+    href: "/sleeping",
     label: t.nav.sleeping,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">

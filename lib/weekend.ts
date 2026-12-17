@@ -3,6 +3,10 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const DAY_PARTS = ["morning", "midday", "evening"] as const;
 
+/** Kinds of places to sleep. Only admins can add a room. */
+export const SLEEPING_KINDS = ["tent", "van", "room", "other"] as const;
+export type SleepingKind = (typeof SLEEPING_KINDS)[number];
+
 /** A moment when guests say whether they are there. Day 0 is the first day. */
 export type Moment = { day: number; part: (typeof DAY_PARTS)[number] };
 
@@ -15,6 +19,7 @@ export type WeekendConfig = {
   timeZone: string;
   days: number;
   moments: Moment[];
+  sleeping: SleepingKind[];
   place: {
     name: string;
     address: string;
@@ -66,6 +71,15 @@ export function findProblems(c: WeekendConfig): string[] {
     }
     if (seen.has(`${day} ${part}`)) problems.push(`${name} is there twice`);
     seen.add(`${day} ${part}`);
+  }
+  if (c.sleeping.length === 0) problems.push("sleeping is empty");
+  for (const kind of new Set(c.sleeping)) {
+    if (!SLEEPING_KINDS.includes(kind)) {
+      problems.push(`sleeping: "${kind}" should be one of: ${SLEEPING_KINDS.join(", ")}`);
+    }
+    if (c.sleeping.indexOf(kind) !== c.sleeping.lastIndexOf(kind)) {
+      problems.push(`sleeping: "${kind}" is there twice`);
+    }
   }
   if (!c.place.address.trim()) problems.push("place.address is empty");
   if (!(Math.abs(c.place.lat) <= 90)) problems.push("place.lat should be between -90 and 90");

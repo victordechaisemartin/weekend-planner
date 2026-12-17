@@ -1,5 +1,5 @@
 import type { Language } from "@/lib/weekend";
-import type { BikeDraft, CarDraft, DrinkLevel, ReactionEmoji } from "@/lib/data/types";
+import type { BikeDraft, CarDraft, DrinkLevel, ReactionEmoji, SleepingDraft } from "@/lib/data/types";
 import type { DietKey } from "@/lib/diets";
 
 // The fictional weekend behind the demo. Everyone here is invented, and cars
@@ -23,6 +23,8 @@ export type DemoState = {
   /** In the order they joined */
   carPassengers: { carId: string; guestId: string }[];
   bikes: ({ id: string; riderId: string } & BikeDraft)[];
+  sleepingPlaces: ({ id: string; hostId: string } & SleepingDraft)[];
+  sleepers: { placeId: string; guestId: string }[];
 };
 
 /** The two people a demo visitor can be. */
@@ -77,7 +79,11 @@ const place = (address: string, lat: number, lng: number) => ({ address, lat, ln
 
 const MESSAGES: Record<
   Language,
-  Record<"welcome" | "seats" | "planning" | "emmaNote" | "hugoNote" | "bikeNote" | "bikeModel", string>
+  Record<
+    | "welcome" | "seats" | "planning" | "emmaNote" | "hugoNote" | "bikeNote" | "bikeModel"
+    | "tent1" | "tent2" | "van" | "room",
+    string
+  >
 > = {
   fr: {
     welcome:
@@ -88,6 +94,10 @@ const MESSAGES: Record<
     hugoNote: "Je conduis doucement et je chante fort.",
     bikeNote: "Balade tranquille le long du canal, qui vient avec moi ?",
     bikeModel: "Vélo pliant",
+    tent1: "Le Palais Lavande",
+    tent2: "La Guinguette",
+    van: "Le Vandredi",
+    room: "La chambre du haut",
   },
   en: {
     welcome:
@@ -98,6 +108,10 @@ const MESSAGES: Record<
     hugoNote: "I drive slowly and sing loudly.",
     bikeNote: "An easy ride along the canal, who is coming with me?",
     bikeModel: "Folding bike",
+    tent1: "The Lavender Palace",
+    tent2: "The Dance Hall",
+    van: "Vanessa",
+    room: "The upstairs room",
   },
 };
 
@@ -161,6 +175,19 @@ export function exampleWeekend(
         from: place("Gare de Montluçon", 46.337, 2.6),
         model: text.bikeModel, note: text.bikeNote,
       },
+    ],
+    sleepingPlaces: [
+      { id: "tent-chloe", hostId: "chloe", name: text.tent1, kind: "tent", capacity: 4 },
+      { id: "tent-dorian", hostId: "dorian", name: text.tent2, kind: "tent", capacity: 3 },
+      { id: "van-hugo", hostId: "hugo", name: text.van, kind: "van", capacity: 2 },
+      { id: "room-alix", hostId: "alix", name: text.room, kind: "room", capacity: 3 },
+    ],
+    // Basile and Léon have no bed yet.
+    sleepers: [
+      ...["chloe", "gaelle", "ines"].map((guestId) => ({ placeId: "tent-chloe", guestId })),
+      ...["dorian", "farid", "jules"].map((guestId) => ({ placeId: "tent-dorian", guestId })),
+      ...["hugo", "katia"].map((guestId) => ({ placeId: "van-hugo", guestId })),
+      ...["alix", "emma"].map((guestId) => ({ placeId: "room-alix", guestId })),
     ],
   };
 }
