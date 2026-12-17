@@ -1,0 +1,209 @@
+import { createClient } from "@supabase/supabase-js";
+import { describe, expect, it, vi } from "vitest";
+import { createSupabaseSource } from "./source";
+
+// Checks the requests sent to Supabase and how its answers are read. It does
+// not replace a run against a real project.
+
+type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
+
+function open(reply: (path: string, method: string) => Reply, userId: string | null = "me") {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const client = createClient("http://supabase.test", "publishable-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const path = decodeURIComponent(
+          url.pathname.replace(/^\/(rest|auth)\/v1\//, "") + url.search
+        ).replace(/\+/g, " ");
+        calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const { status = 200, body = [], headers } = reply(path, method);
+        return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+      },
+    },
+  });
+  vi.spyOn(client.auth, "getSession").mockResolvedValue({
+    data: { session: userId ? { user: { id: userId } } : null },
+    error: null,
+  } as never);
+  return { source: createSupabaseSource(client), calls };
+}
+
+describe("supabase news", () => {
+  it("reads posts with their reactions", async () => {
+    const { source, calls } = open(() => ({
+      body: [{
+        id: "1", message: "Hi", pinned: true, created_at: "2027-06-01T10:00:00Z",
+        announcement_reactions: [{ emoji: "🌸", guest_id: "me" }, { emoji: "🌸", guest_id: "x" }],
+      }],
+    }));
+    const [post] = await source.news.list();
+    expect(post).toMatchObject({ id: "1", createdAt: "2027-06-01T10:00:00Z" });
+    expect(post.reactions[0]).toEqual({ emoji: "🌸", count: 2, mine: true });
+    expect(calls[0].path).toContain("announcement_reactions(emoji,guest_id)");
+    expect(calls[0].path).toContain("order=pinned.desc,created_at.desc");
+  });
+
+  it("counts free seats car by car", async () => {
+    const { source } = open((path) =>
+      path.startsWith("guests")
+        ? { headers: { "content-range": "0-11/12" } }
+        : { body: [{ seats: 3, car_passengers: [{ guest_id: "a" }] }, { seats: 1, car_passengers: [{ guest_id: "b" }] }] }
+    );
+    expect(await source.news.counts()).toEqual({ guests: 12, cars: 2, freeSeats: 2 });
+  });
+
+  it("reports a change that the rules silently ignored", async () => {
+    const { source } = open(() => ({ body: [] }));
+    await expect(source.news.update("1", { pinned: true })).rejects.toMatchObject({ code: "not_allowed" });
+    await expect(source.news.remove("1")).rejects.toMatchObject({ code: "not_allowed" });
+  });
+
+  it("only sends the fields that change", async () => {
+    const { source, calls } = open(() => ({ body: [{ id: "1" }] }));
+    await source.news.update("1", { pinned: false });
+    expect(calls[0]).toMatchObject({ method: "PATCH", body: { pinned: false } });
+    expect(calls[0].path).toContain("id=eq.1");
+  });
+
+  it("reacts as the signed-in guest and ignores a double tap", async () => {
+    const { source, calls } = open((_, method) =>
+      method === "POST" ? { status: 409, body: { code: "23505", message: "duplicate" } } : { status: 204 }
+    );
+    await source.news.react("1", "🎉", true);
+    expect(calls[0].body).toEqual({ announcement_id: "1", guest_id: "me", emoji: "🎉" });
+    await source.news.react("1", "🎉", false);
+    expect(calls[1].method).toBe("DELETE");
+    for (const part of ["announcement_id=eq.1", "guest_id=eq.me", "emoji=eq.🎉"]) {
+      expect(calls[1].path).toContain(part);
+    }
+  });
+
+  it("turns database errors into ones the screens understand", async () => {
+    const { source } = open(() => ({ status: 403, body: { code: "42501", message: "row-level security" } }));
+    await expect(source.news.create({ message: "Hi", pinned: false })).rejects.toMatchObject({ code: "not_allowed" });
+  });
+});
+
+describe("supabase session", () => {
+  it("tells signed out, not joined, guest and admin apart", async () => {
+    expect(await open(() => ({}), null).source.session.get()).toEqual({ status: "signed-out" });
+    expect(await open(() => ({ body: [] })).source.session.get()).toEqual({ status: "not-joined" });
+    const guest = open((path) => ({ body: path.startsWith("guests") ? [{ id: "me", name: "Bea" }] : [] }));
+    expect(await guest.source.session.get()).toEqual({
+      status: "ready", guest: { id: "me", name: "Bea" }, isAdmin: false,
+    });
+    const admin = open((path) => ({
+      body: path.startsWith("guests") ? [{ id: "me", name: "Bea" }] : [{ guest_id: "me" }],
+    }));
+    expect(await admin.source.session.get()).toMatchObject({ isAdmin: true });
+  });
+});
+
+describe("supabase profile", () => {
+  const row = {
+    name: "Bea", diets: ["no-pork"], beer_level: 1, wine_level: 0, spirits_level: 2, snores: true,
+    attendance: [{ moment: "day-1-midday" }, { moment: "day-0-evening" }],
+  };
+
+  it("reads the guest's own answers", async () => {
+    const { source, calls } = open(() => ({ body: [row] }));
+    expect(await source.profile.get()).toEqual({
+      name: "Bea", diets: ["no-pork"], beer: 1, wine: 0, spirits: 2, snores: true,
+      moments: ["day-0-evening", "day-1-midday"],
+    });
+    expect(calls[0].path).toContain("id=eq.me");
+  });
+
+  it("saves only the moments that changed", async () => {
+    const { source, calls } = open((path, method) => {
+      if (method === "PATCH") return { body: [{ id: "me" }] };
+      if (method === "GET") return { body: row.attendance };
+      return { status: method === "POST" ? 201 : 204 };
+    });
+    await source.profile.save({
+      name: "Bea", diets: [], beer: 1, wine: 0, spirits: 2, snores: true,
+      moments: ["day-1-midday", "day-2-midday"],
+    });
+    expect(calls.map((c) => c.method)).toEqual(["PATCH", "GET", "POST", "DELETE"]);
+    expect(calls[0].body).toEqual({
+      name: "Bea", diets: [], beer_level: 1, wine_level: 0, spirits_level: 2, snores: true,
+    });
+    expect(calls[2].body).toEqual([{ guest_id: "me", moment: "day-2-midday" }]);
+    expect(calls[3].path).toContain("guest_id=eq.me");
+    expect(calls[3].path).toContain("day-0-evening");
+    expect(calls[3].path).not.toContain("day-1-midday");
+  });
+
+  it("stops when the profile itself could not be saved", async () => {
+    const { source, calls } = open(() => ({ body: [] }));
+    const profile = { name: "Bea", diets: [], beer: 0, wine: 0, spirits: 0, snores: false, moments: [] } as const;
+    await expect(
+      source.profile.save({ ...profile, diets: [], moments: [] })
+    ).rejects.toMatchObject({ code: "not_allowed" });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("supabase account", () => {
+  // As the server answers: it repeats the API version that the library asks for.
+  const problem = (code: string, status = 400) => () => ({
+    status,
+    body: { code, message: code },
+    headers: { "x-supabase-api-version": "2024-01-01" },
+  });
+
+  it.each([
+    ["invalid_credentials", "bad_login"],
+    ["email_not_confirmed", "not_confirmed"],
+    ["over_request_rate_limit", "too_many"],
+    ["something_new", "failed"],
+  ])("explains a refused sign-in: %s", async (code, expected) => {
+    const { source } = open(problem(code));
+    await expect(source.account!.signIn("a@example.com", "x")).rejects.toMatchObject({ code: expected });
+  });
+
+  it("creates an account, with or without an email to confirm", async () => {
+    const user = { id: "me", identities: [{}] };
+    const { source, calls } = open(() => ({ body: user }));
+    expect(await source.account!.signUp(" Bea@Example.com ", "long-enough")).toBe("check-email");
+    expect(calls[0]).toMatchObject({ path: expect.stringMatching(/^signup/), body: { email: "bea@example.com" } });
+
+    const ready = open(() => ({
+      body: { access_token: "t", refresh_token: "r", token_type: "bearer", expires_in: 3600, user },
+    }));
+    expect(await ready.source.account!.signUp("bea@example.com", "long-enough")).toBe("signed-in");
+  });
+
+  it("notices an address that is already taken", async () => {
+    const hidden = open(() => ({ body: { id: "x", identities: [] } }));
+    await expect(hidden.source.account!.signUp("a@example.com", "long-enough")).rejects.toMatchObject({ code: "email_taken" });
+    const plain = open(problem("user_already_exists", 422));
+    await expect(plain.source.account!.signUp("a@example.com", "long-enough")).rejects.toMatchObject({ code: "email_taken" });
+  });
+
+  it("joins with the right code and tells the screens", async () => {
+    const { source, calls } = open(() => ({ body: true }));
+    const onChange = vi.fn();
+    const stop = source.session.subscribe(onChange);
+    await source.account!.join("sunny-meadow", "  Bea ");
+    expect(calls[0]).toMatchObject({
+      path: "rpc/join_weekend", body: { invite_code: "sunny-meadow", guest_name: "Bea" },
+    });
+    expect(onChange).toHaveBeenCalled();
+    stop();
+  });
+
+  it("refuses a wrong code", async () => {
+    const { source } = open(() => ({ body: false }));
+    await expect(source.account!.join("nope", "Bea")).rejects.toMatchObject({ code: "wrong_code" });
+  });
+
+  it("never creates an account when someone asks for a code", async () => {
+    const { source, calls } = open(() => ({ body: {} }));
+    await source.account!.sendCode("a@example.com");
+    expect(calls[0]).toMatchObject({ path: expect.stringMatching(/^otp/), body: { create_user: false } });
+  });
+});

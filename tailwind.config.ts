@@ -11,6 +11,8 @@ const config: Config = {
         mint: "#B8E4D8",
         yellow: "#F9E2AE",
         charcoal: "#2D2D2D",
+        // For error messages: pink is too pale to read
+        berry: "#A3305A",
       },
     },
   },

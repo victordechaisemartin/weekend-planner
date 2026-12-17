@@ -1,10 +1,20 @@
+export const LANGUAGES = ["fr", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const DAY_PARTS = ["morning", "midday", "evening"] as const;
+
+/** A moment when guests say whether they are there. Day 0 is the first day. */
+export type Moment = { day: number; part: (typeof DAY_PARTS)[number] };
+
 export type WeekendConfig = {
+  language: Language;
   name: string;
   emoji: string;
   tagline: string;
   startsAt: string;
   timeZone: string;
   days: number;
+  moments: Moment[];
   place: {
     name: string;
     address: string;
@@ -29,6 +39,9 @@ function isTimeZone(zone: string): boolean {
 /** Lists what is wrong with a settings file, in words its owner can act on. */
 export function findProblems(c: WeekendConfig): string[] {
   const problems: string[] = [];
+  if (!LANGUAGES.includes(c.language)) {
+    problems.push(`language "${c.language}" should be one of: ${LANGUAGES.join(", ")}`);
+  }
   if (!c.name.trim()) problems.push("name is empty");
   if (!ISO_WITH_OFFSET.test(c.startsAt) || Number.isNaN(Date.parse(c.startsAt))) {
     problems.push(`startsAt "${c.startsAt}" should look like 2027-06-18T19:00:00+02:00`);
@@ -36,8 +49,23 @@ export function findProblems(c: WeekendConfig): string[] {
   if (!isTimeZone(c.timeZone)) {
     problems.push(`timeZone "${c.timeZone}" is not a known zone, for example Europe/Paris`);
   }
-  if (!Number.isInteger(c.days) || c.days < 1 || c.days > 14) {
+  const daysAreUsable = Number.isInteger(c.days) && c.days >= 1 && c.days <= 14;
+  if (!daysAreUsable) {
     problems.push("days should be a whole number from 1 to 14");
+  }
+  if (c.moments.length === 0) problems.push("moments is empty");
+  const seen = new Set<string>();
+  for (const { day, part } of c.moments) {
+    const name = `moments: day ${day}, ${part}`;
+    // With a wrong number of days, every moment would be reported too.
+    if (daysAreUsable && (!Number.isInteger(day) || day < 0 || day > c.days)) {
+      problems.push(`${name}: day should go from 0 (first day) to ${c.days} (the day after)`);
+    }
+    if (!DAY_PARTS.includes(part)) {
+      problems.push(`${name}: part should be one of: ${DAY_PARTS.join(", ")}`);
+    }
+    if (seen.has(`${day} ${part}`)) problems.push(`${name} is there twice`);
+    seen.add(`${day} ${part}`);
   }
   if (!c.place.address.trim()) problems.push("place.address is empty");
   if (!(Math.abs(c.place.lat) <= 90)) problems.push("place.lat should be between -90 and 90");
@@ -82,6 +110,31 @@ export function weekendDays(
       badge: part({ weekday: "short" }).replace(".", "").toUpperCase(),
     };
   });
+}
+
+/** "19", the hour on the clock at the event */
+function hourAt(date: Date, timeZone: string): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(date)
+  );
+}
+
+/**
+ * The demo must never show an event that is over. Once the date has passed, it
+ * moves by whole weeks to at least two weeks from now, same weekday and hour.
+ */
+export function demoStart(c: Pick<WeekendConfig, "startsAt" | "timeZone">, now: Date): string {
+  const start = new Date(c.startsAt);
+  if (start > now) return c.startsAt;
+  const WEEK = 7 * 86_400_000;
+  const weeks = Math.ceil((now.getTime() + 2 * WEEK - start.getTime()) / WEEK);
+  const moved = new Date(start.getTime() + weeks * WEEK);
+  // A clock change in between shifts the hour by one: put it back.
+  let drift = hourAt(start, c.timeZone) - hourAt(moved, c.timeZone);
+  if (drift > 12) drift -= 24;
+  if (drift < -12) drift += 24;
+  moved.setTime(moved.getTime() + drift * 3_600_000);
+  return moved.toISOString();
 }
 
 /** "18 juin 2027" */

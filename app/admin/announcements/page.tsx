@@ -1,336 +1,279 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { supabase } from "@/lib/supabase";
-import { getEventId } from "@/lib/constants";
-import type { Announcement } from "@/lib/types";
+import { useState } from "react";
+import LoadFailed from "@/components/ui/LoadFailed";
+import { useToast } from "@/components/ui/Toast";
+import { data, type Announcement, type AnnouncementDraft } from "@/lib/data";
+import { useLive } from "@/lib/data/hooks";
+import { explain, shortDateTime, t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+const EMPTY: AnnouncementDraft = { message: "", pinned: false };
+
+const pill = "rounded-full px-3 py-1.5 text-xs font-semibold text-charcoal transition-colors";
 
 export default function AdminAnnouncementsPage() {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading,       setLoading]       = useState(true);
-  const [message,       setMessage]       = useState("");
-  const [pinned,        setPinned]        = useState(false);
-  const [posting,       setPosting]       = useState(false);
-  const [toast,         setToast]         = useState("");
-  const [confirmId,     setConfirmId]     = useState<string | null>(null);
-  const [editingId,     setEditingId]     = useState<string | null>(null);
-  const [editContent,   setEditContent]   = useState("");
-  const [editPinned,    setEditPinned]    = useState(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const news = useLive(data.news.list, data.news.subscribe);
+  const { toast, show } = useToast();
+  const [draft, setDraft] = useState(EMPTY);
+  const [busy, setBusy] = useState(false);
 
-  async function fetchAnnouncements() {
-    const eventId = await getEventId();
-    if (!eventId) return;
-    const { data } = await supabase
-      .from("announcements")
-      .select("*")
-      .eq("event_id", eventId)
-      .order("pinned",     { ascending: false })
-      .order("created_at", { ascending: false });
-    setAnnouncements(
-      (data ?? []).map((a) => ({ ...a, reactions: a.reactions ?? {} }))
-    );
-    setLoading(false);
-  }
-
-  useEffect(() => { fetchAnnouncements(); }, []);
-
-  function showToast(msg: string) {
-    setToast(msg);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 2500);
-  }
-
-  async function handlePost() {
-    if (!message.trim()) return;
-    setPosting(true);
-    const eventId = await getEventId();
-    if (!eventId) { setPosting(false); return; }
-
-    const { error } = await supabase.from("announcements").insert({
-      event_id:   eventId,
-      message:    message.trim(),
-      pinned,
-      reactions:  {},
-    });
-
-    if (!error) {
-      setMessage("");
-      setPinned(false);
-      showToast("Annonce postée ✓");
-      await fetchAnnouncements();
-    }
-    setPosting(false);
-  }
-
-  async function handleTogglePin(a: Announcement) {
-    await supabase
-      .from("announcements")
-      .update({ pinned: !a.pinned })
-      .eq("id", a.id);
-    await fetchAnnouncements();
-  }
-
-  function handleStartEdit(a: Announcement) {
-    setEditingId(a.id);
-    setEditContent(a.message);
-    setEditPinned(a.pinned);
-    setConfirmId(null);
-  }
-
-  function handleCancelEdit() {
-    setEditingId(null);
-    setEditContent("");
-    setEditPinned(false);
-  }
-
-  async function handleSaveEdit() {
-    if (!editingId || !editContent.trim()) return;
-    const { error } = await supabase
-      .from("announcements")
-      .update({ message: editContent.trim(), pinned: editPinned })
-      .eq("id", editingId);
-    if (!error) {
-      handleCancelEdit();
-      showToast("Annonce modifiée ✅");
-      await fetchAnnouncements();
+  /** Runs a change, says how it went, and returns whether it worked. */
+  async function run(change: () => Promise<void>, done: string): Promise<boolean> {
+    setBusy(true);
+    try {
+      await change();
+      show(done);
+      return true;
+    } catch (error) {
+      show(explain(error));
+      return false;
+    } finally {
+      await news.reload();
+      setBusy(false);
     }
   }
 
-  async function handleDelete(id: string) {
-    await supabase.from("announcements").delete().eq("id", id);
-    setConfirmId(null);
-    await fetchAnnouncements();
+  async function post() {
+    // The text stays in the form when posting fails.
+    if (await run(() => data.news.create(draft), t.adminNews.posted)) setDraft(EMPTY);
   }
 
   return (
     <div className="space-y-6">
-
-      {/* ── Toast ── */}
-      {toast && (
-        <div
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold shadow-lg"
-          style={{ background: "#F4A7B9", color: "#2D2D2D" }}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void post();
+        }}
+        className="rounded-3xl bg-white p-4 shadow-sm space-y-3"
+      >
+        <label htmlFor="new-announcement" className="block font-bold text-sm text-charcoal">
+          {t.adminNews.heading}
+        </label>
+        <MessageField
+          id="new-announcement"
+          value={draft.message}
+          placeholder={t.adminNews.placeholder}
+          onChange={(message) => setDraft({ ...draft, message })}
+        />
+        <PinToggle
+          label={t.adminNews.pinThis}
+          pinned={draft.pinned}
+          onChange={(pinned) => setDraft({ ...draft, pinned })}
+        />
+        <button
+          type="submit"
+          disabled={busy || !draft.message.trim()}
+          className="w-full rounded-full bg-pink py-3 text-sm font-bold text-charcoal shadow-md transition-all active:scale-95 disabled:opacity-40"
         >
-          {toast}
+          {busy ? t.adminNews.posting : t.adminNews.post}
+        </button>
+      </form>
+
+      {news.value === null && !news.failed && (
+        <div className="space-y-3" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-20 rounded-3xl animate-pulse bg-pink/20" />
+          ))}
+        </div>
+      )}
+      {news.value === null && news.failed && <LoadFailed onRetry={news.reload} />}
+
+      {news.value?.length === 0 && (
+        <div className="py-16 text-center space-y-1">
+          <p className="text-base font-bold text-charcoal">{t.adminNews.empty}</p>
+          <p className="text-sm text-charcoal/60">{t.adminNews.emptyHint}</p>
         </div>
       )}
 
-      {/* ── New announcement form ── */}
-      <div
-        className="rounded-3xl p-4 shadow-sm space-y-3"
-        style={{ background: "white" }}
-      >
-        <p className="font-bold text-sm" style={{ color: "#2D2D2D" }}>
-          Nouvelle annonce
-        </p>
+      <ul className="space-y-3">
+        {news.value?.map((a) => (
+          <AnnouncementRow
+            key={a.id}
+            announcement={a}
+            busy={busy}
+            onUpdate={(change) => run(() => data.news.update(a.id, change), t.adminNews.updated)}
+            onRemove={() => run(() => data.news.remove(a.id), t.adminNews.removed)}
+          />
+        ))}
+      </ul>
 
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Écris ton annonce ici..."
-          rows={4}
-          className="w-full resize-none rounded-2xl border border-[#2D2D2D]/10 bg-[#FFF8F0] px-4 py-3 outline-none focus:border-[#F4A7B9] transition-colors"
-          style={{ fontSize: 16, color: "#2D2D2D" }}
-        />
+      {toast}
+    </div>
+  );
+}
 
-        {/* Pin toggle */}
-        <button
-          onClick={() => setPinned((p) => !p)}
-          className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors"
-          style={{
-            background: pinned ? "#F4A7B9" : "#2D2D2D11",
-            color: "#2D2D2D",
+function AnnouncementRow({
+  announcement: a,
+  busy,
+  onUpdate,
+  onRemove,
+}: {
+  announcement: Announcement;
+  busy: boolean;
+  onUpdate: (change: Partial<AnnouncementDraft>) => Promise<boolean>;
+  onRemove: () => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<AnnouncementDraft | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <li
+      className={cn(
+        "rounded-3xl bg-white p-4 shadow-sm",
+        a.pinned && "border-l-4 border-pink"
+      )}
+    >
+      {draft ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await onUpdate(draft)) setDraft(null);
           }}
+          className="space-y-3"
         >
-          📌
-          <span>Épingler cette annonce</span>
-          <span
-            className="ml-1 w-4 h-4 rounded-full border-2 flex items-center justify-center"
-            style={{ borderColor: "#2D2D2D66" }}
-          >
-            {pinned && (
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{ background: "#2D2D2D" }}
-              />
-            )}
-          </span>
-        </button>
-
-        <button
-          onClick={handlePost}
-          disabled={posting || !message.trim()}
-          className="w-full rounded-full py-3 text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-40"
-          style={{ background: "#F4A7B9", color: "#2D2D2D" }}
-        >
-          {posting ? "Envoi…" : "Poster 🌸"}
-        </button>
-      </div>
-
-      {/* ── Announcements list ── */}
-      {loading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-20 rounded-3xl animate-pulse"
-              style={{ background: "#F4A7B933" }}
-            />
-          ))}
-        </div>
-      ) : announcements.length === 0 ? (
-        <div className="py-16 text-center space-y-1">
-          <p className="text-base font-bold" style={{ color: "#2D2D2D" }}>
-            Aucune annonce pour l&apos;instant 🌸
-          </p>
-          <p className="text-sm" style={{ color: "#2D2D2D66" }}>
-            Sois le premier à poster !
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {announcements.map((a) => (
-            <div
-              key={a.id}
-              className="rounded-3xl p-4 shadow-sm"
-              style={{
-                background: "white",
-                borderLeft: a.pinned ? "4px solid #F4A7B9" : undefined,
-              }}
+          <MessageField
+            label={t.adminNews.editLabel}
+            value={draft.message}
+            onChange={(message) => setDraft({ ...draft, message })}
+          />
+          <PinToggle
+            label={t.adminNews.pin}
+            pinned={draft.pinned}
+            onChange={(pinned) => setDraft({ ...draft, pinned })}
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={busy || !draft.message.trim()}
+              className={cn(pill, "bg-mint disabled:opacity-40")}
             >
-              {editingId === a.id ? (
-                /* ── Inline edit form ── */
-                <div className="space-y-3">
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    rows={4}
-                    className="w-full resize-none rounded-2xl border border-[#2D2D2D]/10 bg-white px-4 py-3 text-sm outline-none focus:border-[#F4A7B9] transition-colors"
-                    style={{ color: "#2D2D2D", fontSize: 16 }}
-                  />
-
-                  {/* Pinned toggle */}
+              {t.common.save}
+            </button>
+            <button type="button" onClick={() => setDraft(null)} className={cn(pill, "bg-pink/15")}>
+              {t.common.cancel}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="text-sm mb-2 leading-snug text-charcoal line-clamp-2 break-words">
+            {a.message}
+          </p>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs text-charcoal/60">{shortDateTime(a.createdAt)}</span>
+            <div className="flex gap-2">
+              {confirming ? (
+                <>
                   <button
                     type="button"
-                    onClick={() => setEditPinned((p) => !p)}
-                    className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors"
-                    style={{
-                      background: editPinned ? "#F4A7B9" : "#2D2D2D11",
-                      color: "#2D2D2D",
-                    }}
+                    disabled={busy}
+                    onClick={onRemove}
+                    className={cn(pill, "bg-pink font-bold")}
                   >
-                    📌
-                    <span>Épingler</span>
-                    <span
-                      className="ml-1 w-4 h-4 rounded-full border-2 flex items-center justify-center"
-                      style={{ borderColor: "#2D2D2D66" }}
-                    >
-                      {editPinned && (
-                        <span className="w-2 h-2 rounded-full" style={{ background: "#2D2D2D" }} />
-                      )}
-                    </span>
+                    {t.adminNews.confirmRemove}
                   </button>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSaveEdit}
-                      disabled={!editContent.trim()}
-                      className="rounded-full px-4 py-2 text-xs font-bold transition-all active:scale-95 disabled:opacity-40"
-                      style={{ background: "#B8E4D8", color: "#2D2D2D" }}
-                    >
-                      Enregistrer ✅
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="rounded-full px-4 py-2 text-xs font-semibold transition-colors"
-                      style={{ background: "#F4A7B922", color: "#2D2D2D" }}
-                    >
-                      Annuler
-                    </button>
-                  </div>
-                </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    className={cn(pill, "bg-charcoal/10")}
+                  >
+                    {t.common.cancel}
+                  </button>
+                </>
               ) : (
-                /* ── Normal view ── */
                 <>
-                  {/* Message preview */}
-                  <p className="text-sm mb-2 leading-snug" style={{ color: "#2D2D2D" }}>
-                    {a.message.length > 100
-                      ? a.message.slice(0, 100) + "…"
-                      : a.message}
-                  </p>
-
-                  {/* Date + actions */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs" style={{ color: "#2D2D2D66" }}>
-                      {new Date(a.created_at).toLocaleDateString("fr-FR", {
-                        day:    "numeric",
-                        month:  "short",
-                        hour:   "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-
-                    <div className="flex gap-2">
-                      {/* Pin / unpin */}
-                      <button
-                        onClick={() => handleTogglePin(a)}
-                        className="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
-                        style={{
-                          background: a.pinned ? "#F4A7B9" : "#2D2D2D11",
-                          color: "#2D2D2D",
-                        }}
-                      >
-                        📌 {a.pinned ? "Épinglée" : "Épingler"}
-                      </button>
-
-                      {/* Edit */}
-                      <button
-                        onClick={() => handleStartEdit(a)}
-                        className="rounded-full px-3 py-1 text-xs font-semibold transition-colors"
-                        style={{ background: "#2D2D2D11", color: "#2D2D2D" }}
-                      >
-                        ✏️
-                      </button>
-
-                      {/* Delete */}
-                      {confirmId === a.id ? (
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => handleDelete(a.id)}
-                            className="rounded-full px-3 py-1 text-xs font-bold"
-                            style={{ background: "#F4A7B9", color: "#2D2D2D" }}
-                          >
-                            Oui, supprimer
-                          </button>
-                          <button
-                            onClick={() => setConfirmId(null)}
-                            className="rounded-full px-3 py-1 text-xs font-semibold"
-                            style={{ background: "#2D2D2D11", color: "#2D2D2D" }}
-                          >
-                            Annuler
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setConfirmId(a.id)}
-                          className="rounded-full px-3 py-1 text-xs font-semibold"
-                          style={{ background: "#2D2D2D11", color: "#2D2D2D" }}
-                        >
-                          🗑️
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={a.pinned}
+                    onClick={() => onUpdate({ pinned: !a.pinned })}
+                    className={cn(pill, a.pinned ? "bg-pink" : "bg-charcoal/10")}
+                  >
+                    📌 {a.pinned ? t.adminNews.unpin : t.adminNews.pin}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.adminNews.edit}
+                    onClick={() => setDraft({ message: a.message, pinned: a.pinned })}
+                    className={cn(pill, "bg-charcoal/10")}
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.adminNews.remove}
+                    onClick={() => setConfirming(true)}
+                    className={cn(pill, "bg-charcoal/10")}
+                  >
+                    🗑️
+                  </button>
                 </>
               )}
             </div>
-          ))}
-        </div>
+          </div>
+        </>
       )}
+    </li>
+  );
+}
 
-    </div>
+function MessageField({
+  id,
+  label,
+  value,
+  placeholder,
+  onChange,
+}: {
+  id?: string;
+  label?: string;
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <textarea
+      id={id}
+      aria-label={label}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      rows={4}
+      // 16px keeps iPhones from zooming in on the field
+      className="w-full resize-none rounded-2xl border border-charcoal/10 bg-cream px-4 py-3 text-[16px] text-charcoal outline-none transition-colors focus:border-pink focus:ring-2 focus:ring-pink/40"
+    />
+  );
+}
+
+function PinToggle({
+  label,
+  pinned,
+  onChange,
+}: {
+  label: string;
+  pinned: boolean;
+  onChange: (pinned: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={pinned}
+      onClick={() => onChange(!pinned)}
+      className={cn(
+        "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-charcoal transition-colors",
+        pinned ? "bg-pink" : "bg-charcoal/10"
+      )}
+    >
+      <span aria-hidden>📌</span>
+      {label}
+      <span
+        aria-hidden
+        className="ml-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-charcoal/40"
+      >
+        {pinned && <span className="h-2 w-2 rounded-full bg-charcoal" />}
+      </span>
+    </button>
   );
 }

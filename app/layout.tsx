@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import DemoBanner from "@/components/demo/DemoBanner";
+import SessionGate from "@/components/SessionGate";
 import BottomNav from "@/components/layout/BottomNav";
 import { weekend } from "@/weekend.config";
 
@@ -23,8 +25,10 @@ export const viewport: Viewport = { themeColor: "#F4A7B9" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={lilitaOne.variable}>
+    <html lang={weekend.language} className={lilitaOne.variable}>
       <body className="antialiased bg-cream text-charcoal">
+        <SessionGate />
+        <DemoBanner />
         <main className="max-w-lg mx-auto min-h-screen pb-16">{children}</main>
         <BottomNav />
       </body>

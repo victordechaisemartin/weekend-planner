@@ -7,6 +7,9 @@ import { defineWeekend } from "./lib/weekend";
 // ─────────────────────────────────────────────────────────────
 
 export const weekend = defineWeekend({
+  // Language of the app: "fr" or "en"
+  language: "fr",
+
   name: "Flower Weekend",
   emoji: "🌸",
   tagline: "Un week-end entre amis, au milieu des fleurs",
@@ -15,6 +18,17 @@ export const weekend = defineWeekend({
   startsAt: "2027-06-18T19:00:00+02:00",
   timeZone: "Europe/Paris",
   days: 3,
+
+  // When guests say whether they are there, in order. Day 0 is the first day.
+  // Parts of the day: "morning", "midday", "evening".
+  moments: [
+    { day: 0, part: "evening" },
+    { day: 1, part: "midday" },
+    { day: 1, part: "evening" },
+    { day: 2, part: "midday" },
+    { day: 2, part: "evening" },
+    { day: 3, part: "midday" },
+  ],
 
   place: {
     name: "Le Grand Pré",

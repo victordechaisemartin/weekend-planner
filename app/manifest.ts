@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { HOME } from "@/lib/routes";
 import { weekend } from "@/weekend.config";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: weekend.name,
     short_name: weekend.name,
-    start_url: "/announcements",
+    start_url: HOME,
     display: "standalone",
     orientation: "portrait",
     background_color: "#FFF8F0",

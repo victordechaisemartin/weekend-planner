@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { weekend } from "../weekend.config";
-import { defineWeekend, findProblems, formatTime, slug, weekendDays } from "./weekend";
+import { namedMoments } from "./moments";
+import { defineWeekend, demoStart, findProblems, formatTime, slug, weekendDays } from "./weekend";
 
 describe("weekendDays", () => {
   it("starts on the day the event starts", () => {
@@ -44,9 +45,36 @@ describe("settings checks", () => {
   });
 
   it("explains every mistake at once", () => {
-    const broken = { ...weekend, name: " ", startsAt: "18/06/2027", days: 0, timeZone: "Paris" };
-    expect(findProblems(broken)).toHaveLength(4);
+    const broken = { ...weekend, name: " ", startsAt: "18/06/2027", days: 0, timeZone: "Paris", language: "de" as never };
+    expect(findProblems(broken)).toHaveLength(5);
     expect(() => defineWeekend(broken)).toThrow(/weekend\.config\.ts/);
+  });
+});
+
+describe("moments", () => {
+  const french = { morning: "matin", midday: "midi", evening: "soir" };
+
+  it("are named after the real days, and can fall the day after the event", () => {
+    const named = namedMoments(weekend, "fr-FR", french);
+    expect(named.map((m) => m.label)).toEqual([
+      "Vendredi soir", "Samedi midi", "Samedi soir", "Dimanche midi", "Dimanche soir", "Lundi midi",
+    ]);
+    expect(named[0]).toMatchObject({ key: "day-0-evening", short: "Ven soir" });
+  });
+
+  it("keep their keys when the event moves, so that answers are not lost", () => {
+    const moved = { ...weekend, startsAt: "2027-07-01T19:00:00+02:00" };
+    const keys = (c: typeof weekend) => namedMoments(c, "fr-FR", french).map((m) => m.key);
+    expect(keys(moved)).toEqual(keys(weekend));
+    expect(namedMoments(moved, "fr-FR", french)[0].label).toBe("Jeudi soir");
+  });
+
+  it("are checked", () => {
+    const check = (moments: typeof weekend.moments) => findProblems({ ...weekend, moments }).length;
+    expect(check([])).toBe(1);
+    expect(check([{ day: 4, part: "midday" }])).toBe(1);
+    expect(check([{ day: 0, part: "night" as never }])).toBe(1);
+    expect(check([{ day: 0, part: "evening" }, { day: 0, part: "evening" }])).toBe(1);
   });
 });
 
@@ -55,4 +83,28 @@ describe("slug", () => {
     expect(slug("Fête d'Été 2027 🌸")).toBe("fete-d-ete-2027");
     expect(slug("🌸")).toBe("weekend");
   });
+});
+
+describe("demoStart", () => {
+  const event = { startsAt: "2027-06-18T19:00:00+02:00", timeZone: "Europe/Paris" };
+  const local = (iso: string) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Paris", weekday: "long", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(iso));
+
+  it("keeps a date that is still to come", () => {
+    expect(demoStart(event, new Date("2027-01-01T00:00:00Z"))).toBe(event.startsAt);
+  });
+
+  it.each(["2027-06-19", "2027-11-20", "2028-03-10", "2030-07-01"])(
+    "moves a past date to a later Friday at 19:00, seen on %s",
+    (today) => {
+      const now = new Date(`${today}T09:00:00Z`);
+      const start = demoStart(event, now);
+      const daysAway = (Date.parse(start) - now.getTime()) / 86_400_000;
+      expect(local(start)).toBe(local(event.startsAt));
+      expect(daysAway).toBeGreaterThan(13);
+      expect(daysAway).toBeLessThan(22);
+    }
+  );
 });

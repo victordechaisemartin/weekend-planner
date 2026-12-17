@@ -1,0 +1,32 @@
+import { DataError } from "@/lib/data/types";
+import type { Language } from "@/lib/weekend";
+import { weekend } from "@/weekend.config";
+import { en } from "./en";
+import { namedMoments } from "@/lib/moments";
+import { fr, type Dictionary } from "./fr";
+
+const dictionaries: Record<Language, Dictionary> = { fr, en };
+
+/** Every word on screen, in the language set in weekend.config.ts */
+export const t = dictionaries[weekend.language];
+
+/** For dates and numbers */
+export const locale = { fr: "fr-FR", en: "en-GB" }[weekend.language];
+
+/** The moments of the event, with their names */
+export const moments = namedMoments(weekend, locale, t.parts);
+
+/** A sentence that a guest can understand, for any error. */
+export function explain(error: unknown): string {
+  return t.errors[error instanceof DataError ? error.code : "failed"];
+}
+
+/** "16 déc., 14:30", on the visitor's own clock */
+export function shortDateTime(iso: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

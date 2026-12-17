@@ -1,0 +1,373 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  byName,
+  cleanMessage,
+  cleanProfile,
+  countReactions,
+  DataError,
+  type DataErrorCode,
+  type DataSource,
+  type DrinkLevel,
+  type Subscribe,
+} from "../types";
+
+type AnnouncementRow = {
+  id: string;
+  message: string;
+  pinned: boolean;
+  created_at: string;
+  announcement_reactions: { emoji: string; guest_id: string }[];
+};
+type ProfileRow = {
+  name: string;
+  diets: string[];
+  beer_level: DrinkLevel;
+  wine_level: DrinkLevel;
+  spirits_level: DrinkLevel;
+  snores: boolean;
+  attendance: { moment: string }[];
+};
+type AttendeeRow = Pick<ProfileRow, "name" | "diets" | "attendance"> & { id: string };
+type CarRow = { seats: number; car_passengers: { guest_id: string }[] };
+
+const DUPLICATE = "23505";
+const NOT_ALLOWED = "42501";
+const CHECK_FAILED = "23514";
+
+function toDataError(error: { code?: string; message: string }): DataError {
+  if (error.code === NOT_ALLOWED) return new DataError("not_allowed", error.message);
+  if (error.code === CHECK_FAILED) return new DataError("invalid", error.message);
+  return new DataError("failed", error.message);
+}
+
+// https://supabase.com/docs/guides/auth/debugging/error-codes
+const ACCOUNT_ERRORS: Record<string, DataErrorCode> = {
+  invalid_credentials: "bad_login",
+  user_already_exists: "email_taken",
+  email_exists: "email_taken",
+  weak_password: "weak_password",
+  same_password: "weak_password",
+  email_not_confirmed: "not_confirmed",
+  otp_expired: "expired_code",
+  email_address_invalid: "invalid",
+  // Supabase's own mail service only writes to the project's team
+  email_address_not_authorized: "no_email",
+  over_email_send_rate_limit: "too_many",
+  over_request_rate_limit: "too_many",
+};
+
+function checkAccount(error: { code?: string; message: string } | null) {
+  if (error) throw new DataError(ACCOUNT_ERRORS[error.code ?? ""] ?? "failed", error.message);
+}
+
+const cleanEmail = (email: string) => email.trim().toLowerCase();
+
+/**
+ * When a rule forbids a change, the database does not report an error: it
+ * simply changes nothing. So changes ask for the rows they touched.
+ */
+function requireOneRow(rows: unknown[] | null) {
+  if (!rows?.length) throw new DataError("not_allowed", "Nothing was changed");
+}
+
+export function createSupabaseSource(client: SupabaseClient): DataSource {
+  async function myId(): Promise<string | null> {
+    const { data } = await client.auth.getSession();
+    return data.session?.user.id ?? null;
+  }
+
+  const listenTo =
+    (channel: string, tables: string[]): Subscribe =>
+    (onChange) => {
+      // One action can touch several rows, so wait for the burst to end.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const soon = () => {
+        clearTimeout(timer);
+        timer = setTimeout(onChange, 200);
+      };
+      // Two screens may listen at once, and channel names must be unique.
+      const subscription = client.channel(`${channel}-${crypto.randomUUID()}`);
+      for (const table of tables) {
+        subscription.on("postgres_changes", { event: "*", schema: "public", table }, soon);
+      }
+      subscription.subscribe();
+      return () => {
+        clearTimeout(timer);
+        void client.removeChannel(subscription);
+      };
+    };
+
+  // Joining does not change the sign-in itself, so it is announced separately.
+  const joinListeners = new Set<() => void>();
+
+  return {
+    account: {
+      async signIn(email, password) {
+        const { error } = await client.auth.signInWithPassword({
+          email: cleanEmail(email),
+          password,
+        });
+        checkAccount(error);
+      },
+      async signUp(email, password) {
+        const { data, error } = await client.auth.signUp({ email: cleanEmail(email), password });
+        checkAccount(error);
+        if (data.session) return "signed-in";
+        // For an address that already has an account, Supabase pretends that
+        // all is well but returns a user without any way to sign in.
+        if (data.user?.identities?.length === 0) throw new DataError("email_taken");
+        return "check-email";
+      },
+      async signOut() {
+        // On this device only: other phones stay signed in.
+        const { error } = await client.auth.signOut({ scope: "local" });
+        checkAccount(error);
+      },
+      async join(code, name) {
+        const guestName = name.trim();
+        if (!guestName) throw new DataError("invalid", "The name is empty");
+        const { data: accepted, error } = await client.rpc("join_weekend", {
+          invite_code: code,
+          guest_name: guestName,
+        });
+        if (error) throw toDataError(error);
+        if (!accepted) throw new DataError("wrong_code");
+        joinListeners.forEach((listener) => listener());
+      },
+      async sendCode(email) {
+        const { error } = await client.auth.signInWithOtp({
+          email: cleanEmail(email),
+          options: { shouldCreateUser: false },
+        });
+        checkAccount(error);
+      },
+      async verifyCode(email, code) {
+        const { error } = await client.auth.verifyOtp({
+          email: cleanEmail(email),
+          token: code.trim(),
+          type: "email",
+        });
+        checkAccount(error);
+      },
+      async setPassword(password) {
+        const { error } = await client.auth.updateUser({ password });
+        checkAccount(error);
+      },
+      onRecovery(onChange) {
+        const { data } = client.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") onChange();
+        });
+        return () => data.subscription.unsubscribe();
+      },
+    },
+
+    session: {
+      async get() {
+        const id = await myId();
+        if (!id) return { status: "signed-out" };
+        const [guest, admin] = await Promise.all([
+          client.from("guests").select("id, name").eq("id", id).maybeSingle(),
+          client.from("admins").select("guest_id").eq("guest_id", id).maybeSingle(),
+        ]);
+        if (guest.error) throw toDataError(guest.error);
+        if (admin.error) throw toDataError(admin.error);
+        if (!guest.data) return { status: "not-joined" };
+        return { status: "ready", guest: guest.data, isAdmin: admin.data !== null };
+      },
+      subscribe(onChange) {
+        const { data } = client.auth.onAuthStateChange(() => {
+          // Supabase calls must not start inside this callback.
+          setTimeout(onChange, 0);
+        });
+        joinListeners.add(onChange);
+        return () => {
+          data.subscription.unsubscribe();
+          joinListeners.delete(onChange);
+        };
+      },
+    },
+
+    profile: {
+      async get() {
+        const me = await myId();
+        if (!me) throw new DataError("not_allowed");
+        const { data, error } = await client
+          .from("guests")
+          .select("name, diets, beer_level, wine_level, spirits_level, snores, attendance(moment)")
+          .eq("id", me)
+          .maybeSingle<ProfileRow>();
+        if (error) throw toDataError(error);
+        if (!data) throw new DataError("not_allowed");
+        return cleanProfile({
+          name: data.name,
+          diets: data.diets,
+          beer: data.beer_level,
+          wine: data.wine_level,
+          spirits: data.spirits_level,
+          snores: data.snores,
+          moments: data.attendance.map((a) => a.moment),
+        });
+      },
+
+      // Several requests, each safe to repeat: if one fails, saving again
+      // finishes the job.
+      async save(profile) {
+        const me = await myId();
+        if (!me) throw new DataError("not_allowed");
+        const { name, diets, beer, wine, spirits, snores, moments } = cleanProfile(profile);
+
+        const { data, error } = await client
+          .from("guests")
+          .update({
+            name,
+            diets,
+            beer_level: beer,
+            wine_level: wine,
+            spirits_level: spirits,
+            snores,
+          })
+          .eq("id", me)
+          .select("id");
+        if (error) throw toDataError(error);
+        requireOneRow(data);
+
+        const saved = await client
+          .from("attendance")
+          .select("moment")
+          .eq("guest_id", me)
+          .returns<{ moment: string }[]>();
+        if (saved.error) throw toDataError(saved.error);
+        const before = saved.data.map((a) => a.moment);
+
+        const added = moments.filter((m) => !before.includes(m));
+        if (added.length > 0) {
+          const { error } = await client
+            .from("attendance")
+            .insert(added.map((moment) => ({ guest_id: me, moment })));
+          if (error && error.code !== DUPLICATE) throw toDataError(error);
+        }
+        const removed = before.filter((m) => !moments.includes(m));
+        if (removed.length > 0) {
+          const { error } = await client
+            .from("attendance")
+            .delete()
+            .eq("guest_id", me)
+            .in("moment", removed);
+          if (error) throw toDataError(error);
+        }
+      },
+
+      subscribe: listenTo("profile", ["guests", "attendance"]),
+    },
+
+    attendance: {
+      async list() {
+        const { data, error } = await client
+          .from("guests")
+          .select("id, name, diets, attendance(moment)")
+          .returns<AttendeeRow[]>();
+        if (error) throw toDataError(error);
+        return data
+          .map(({ id, name, diets, attendance }) => ({
+            id,
+            name,
+            diets,
+            moments: attendance.map((a) => a.moment),
+          }))
+          .sort(byName);
+      },
+      subscribe: listenTo("attendance", ["guests", "attendance"]),
+    },
+
+    news: {
+      async list() {
+        const [me, { data, error }] = await Promise.all([
+          myId(),
+          client
+            .from("announcements")
+            .select("id, message, pinned, created_at, announcement_reactions(emoji, guest_id)")
+            .order("pinned", { ascending: false })
+            .order("created_at", { ascending: false })
+            .returns<AnnouncementRow[]>(),
+        ]);
+        if (error) throw toDataError(error);
+        return data.map((row) => ({
+          id: row.id,
+          message: row.message,
+          pinned: row.pinned,
+          createdAt: row.created_at,
+          reactions: countReactions(
+            row.announcement_reactions.map((r) => ({ emoji: r.emoji, guestId: r.guest_id })),
+            me
+          ),
+        }));
+      },
+
+      async counts() {
+        const [guests, cars] = await Promise.all([
+          client.from("guests").select("id", { count: "exact", head: true }),
+          client.from("cars").select("seats, car_passengers(guest_id)").returns<CarRow[]>(),
+        ]);
+        if (guests.error) throw toDataError(guests.error);
+        if (cars.error) throw toDataError(cars.error);
+        return {
+          guests: guests.count ?? 0,
+          cars: cars.data.length,
+          freeSeats: cars.data.reduce(
+            (sum, car) => sum + Math.max(0, car.seats - car.car_passengers.length),
+            0
+          ),
+        };
+      },
+
+      async create(draft) {
+        const { error } = await client
+          .from("announcements")
+          .insert({ message: cleanMessage(draft.message), pinned: draft.pinned });
+        if (error) throw toDataError(error);
+      },
+
+      async update(id, fields) {
+        const change: { message?: string; pinned?: boolean } = {};
+        if (fields.message !== undefined) change.message = cleanMessage(fields.message);
+        if (fields.pinned !== undefined) change.pinned = fields.pinned;
+        const { data, error } = await client
+          .from("announcements")
+          .update(change)
+          .eq("id", id)
+          .select("id");
+        if (error) throw toDataError(error);
+        requireOneRow(data);
+      },
+
+      async remove(id) {
+        const { data, error } = await client
+          .from("announcements")
+          .delete()
+          .eq("id", id)
+          .select("id");
+        if (error) throw toDataError(error);
+        requireOneRow(data);
+      },
+
+      async react(id, emoji, on) {
+        const me = await myId();
+        if (!me) throw new DataError("not_allowed");
+        const row = { announcement_id: id, guest_id: me, emoji };
+        const { error } = on
+          ? await client.from("announcement_reactions").insert(row)
+          : await client.from("announcement_reactions").delete().match(row);
+        // Already there, from another tab or a double tap: nothing to do.
+        if (error && error.code !== DUPLICATE) throw toDataError(error);
+      },
+
+      subscribe: listenTo("news", [
+        "announcements",
+        "announcement_reactions",
+        "guests",
+        "cars",
+        "car_passengers",
+      ]),
+    },
+  };
+}

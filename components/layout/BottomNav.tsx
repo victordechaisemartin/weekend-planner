@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { t } from "@/lib/i18n";
+import { isReady, JOIN } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 const navItems = [
   {
     href: "/announcements",
-    label: "News",
+    label: t.nav.news,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" />
@@ -16,7 +19,7 @@ const navItems = [
   },
   {
     href: "/planning",
-    label: "Planning",
+    label: t.nav.planning,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M9 18V5l12-2v13" stroke="currentColor" />
@@ -27,7 +30,7 @@ const navItems = [
   },
   {
     href: "/scores",
-    label: "Scores",
+    label: t.nav.scores,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M8 21h8M12 17v4" stroke="currentColor" />
@@ -39,7 +42,7 @@ const navItems = [
   },
   {
     href: "/cars",
-    label: "Cars",
+    label: t.nav.cars,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1l2-3h10l2 3h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2" stroke="currentColor" />
@@ -50,7 +53,7 @@ const navItems = [
   },
   {
     href: "/tents",
-    label: "Tents",
+    label: t.nav.sleeping,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <path d="M3 20 L12 4 L21 20" stroke="currentColor" />
@@ -61,7 +64,7 @@ const navItems = [
   },
   {
     href: "/map",
-    label: "Map",
+    label: t.nav.map,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" stroke="currentColor" />
@@ -72,7 +75,7 @@ const navItems = [
   },
   {
     href: "/profile",
-    label: "Profile",
+    label: t.nav.profile,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
         <circle cx="12" cy="8" r="4" stroke="currentColor" />
@@ -82,31 +85,44 @@ const navItems = [
   },
 ];
 
+const itemCls =
+  "flex flex-col items-center gap-0.5 py-1.5 mx-0.5 rounded-2xl " +
+  "text-[10px] font-semibold tracking-wide transition-all duration-150";
+
 export default function BottomNav() {
   const pathname = usePathname();
 
-  if (pathname.startsWith("/auth") || pathname === "/setup") return null;
+  if (pathname.startsWith("/auth") || pathname === JOIN || pathname === "/setup") return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-pink/20">
+    <nav
+      aria-label={t.nav.label}
+      className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-pink/20"
+    >
       <ul className="flex justify-around items-center h-16 max-w-lg mx-auto px-1">
         {navItems.map(({ href, label, icon }) => {
           const active = pathname.startsWith(href);
           return (
             <li key={href} className="flex-1">
-              <Link
-                href={href}
-                className={`
-                  flex flex-col items-center gap-0.5 py-1.5 mx-0.5 rounded-2xl
-                  text-[10px] font-semibold tracking-wide transition-all duration-150
-                  ${active
-                    ? "text-pink bg-pink/10"
-                    : "text-charcoal/45 hover:text-charcoal/70"}
-                `}
-              >
-                {icon}
-                {label}
-              </Link>
+              {isReady(href) ? (
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    itemCls,
+                    active ? "text-charcoal bg-pink/30" : "text-charcoal/60 hover:text-charcoal"
+                  )}
+                >
+                  {icon}
+                  {label}
+                </Link>
+              ) : (
+                <span title={t.common.comingSoon} className={cn(itemCls, "text-charcoal/25")}>
+                  {icon}
+                  {label}
+                  <span className="sr-only"> ({t.common.comingSoon})</span>
+                </span>
+              )}
             </li>
           );
         })}

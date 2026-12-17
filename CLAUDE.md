@@ -9,18 +9,37 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Supabase, Leaflet
 
 ## Where things live
 
-- `weekend.config.ts`: the event's name, dates, place. Checked by `lib/weekend.ts`.
-- `lib/example/`: fictional content (planning, bingo, map pins). Moves to the database later.
-- `lib/diets.ts`: the one list of diets.
-- `proxy.ts`: redirects signed-out visitors. Security is in the database rules, not here.
+- `weekend.config.ts`: the event's language, name, dates, moments, place. Checked by `lib/weekend.ts`.
+- `lib/moments.ts`: names the moments after the real days. Their keys count from the first day, so saved
+  answers survive a change of date.
+- `lib/env.ts`: demo, real or broken, depending on the Supabase keys.
+- `lib/data/types.ts`: the `DataSource` contract. Screens import `data` from `@/lib/data` and nothing
+  else.
+  - `demo/source.ts`: runs in the browser on `lib/example/weekend.ts`.
+  - `supabase/source.ts`: runs on Supabase.
+  - `hooks.ts`: `useLive` loads and follows a value, `useSession` says who is there.
+- `lib/i18n/`: every word on screen, in `fr.ts` and `en.ts`. No text in components.
+- `lib/routes.ts`: which pages are converted, and who is sent where.
+- `components/SessionGate.tsx`: in real mode, sends people to sign in, then to the invite code.
+- `components/ui/form.tsx`: text fields, choices, levels and switches.
+- `proxy.ts`: applies `lib/routes.ts`. Security is in the database rules, not here.
 - `supabase/migrations/`: the database. Never edit a migration that has been released; add one.
 - `supabase/tests/`: access tests. Add one for every new rule.
 
-## Known gap
+## Converting a page
 
-The pages still query the old tables (`users`, `djs`, `tents`, `bp_duos`...). The migration creates
-the new ones (`guests`, `artists`, `sleeping_places`, `tournament_pairs`...). Pages are converted one
-feature at a time, through a data layer with a demo version and a Supabase version.
+News (`app/announcements`, `app/admin/announcements`) is the model, and the profile for forms. The other pages still query the
+old tables (`users`, `djs`, `tents`, `bp_duos`...) and are unreachable.
+
+1. Add the feature to `DataSource`, then to the demo and Supabase sources. The demo must refuse what
+   the database refuses.
+2. Add its example data. If `DemoState` changes shape, raise `VERSION` in `demo/source.ts`.
+3. Move its text to `lib/i18n`, in both languages.
+4. Rewrite the page on `useLive`. Show loading, empty and error states, and report failed changes.
+5. Add the page to `READY_PAGES` in `lib/routes.ts`.
+
+A change that a database rule forbids returns no error, only zero rows. In the Supabase source, ask
+for the changed rows and check that there is one.
 
 ## Rules
 

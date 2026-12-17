@@ -2,41 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { t } from "@/lib/i18n";
+import { isReady } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 const TABS = [
-  { label: "Dashboard",  href: "/admin/dashboard"      },
-  { label: "News",       href: "/admin/announcements"  },
-  { label: "Guests",     href: "/admin/guests"         },
-  { label: "Présence", href: "/admin/presence"      },
-  { label: "DJs",        href: "/admin/djs"            },
-  { label: "Planning",  href: "/admin/planning"       },
-  { label: "Scores", href: "/admin/scores"         },
+  { label: t.admin.dashboard, href: "/admin/dashboard" },
+  { label: t.admin.news, href: "/admin/announcements" },
+  { label: t.admin.guests, href: "/admin/guests" },
+  { label: t.admin.presence, href: "/admin/presence" },
+  { label: t.admin.lineup, href: "/admin/djs" },
+  { label: t.admin.planning, href: "/admin/planning" },
+  { label: t.admin.scores, href: "/admin/scores" },
 ];
+
+const tabCls = "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors";
 
 export default function AdminNav() {
   const pathname = usePathname();
 
   return (
-    <nav
-      className="overflow-x-auto border-b border-[#2D2D2D]/10"
-      style={{ background: "#FFF8F0" }}
-    >
+    <nav aria-label={t.admin.label} className="relative overflow-x-auto border-b border-charcoal/10 bg-cream">
       <div className="flex gap-1 px-4 py-2 min-w-max">
-        {TABS.map((tab) => {
-          const isActive =
-            pathname === tab.href || pathname.startsWith(tab.href + "/");
+        {TABS.map(({ href, label }) => {
+          if (!isReady(href)) {
+            return (
+              <span key={href} title={t.common.comingSoon} className={cn(tabCls, "text-charcoal/35")}>
+                {label}
+                <span className="sr-only"> ({t.common.comingSoon})</span>
+              </span>
+            );
+          }
+          const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
-              key={tab.href}
-              href={tab.href}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                isActive
-                  ? "text-[#2D2D2D]"
-                  : "text-[#2D2D2D]/50 hover:text-[#2D2D2D]/80"
-              }`}
-              style={isActive ? { background: "#F4A7B9" } : {}}
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                tabCls,
+                active ? "bg-pink text-charcoal" : "text-charcoal/60 hover:text-charcoal"
+              )}
             >
-              {tab.label}
+              {label}
             </Link>
           );
         })}

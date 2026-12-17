@@ -1,19 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isConfigured, supabaseKey, supabaseUrl } from "@/lib/env";
+import { mode, supabaseKey, supabaseUrl } from "@/lib/env";
+import { redirectFor } from "@/lib/routes";
 
-// Sends signed-out visitors to the sign-in page. This is a convenience, not a
-// lock: what people can read or change is decided by the database rules.
+// Sends visitors to the right page. This is a convenience, not a lock: what
+// people can read or change is decided by the database rules.
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  const isSetupPage = path === "/setup";
 
-  if (!isConfigured) {
-    return isSetupPage
-      ? NextResponse.next()
-      : NextResponse.redirect(new URL("/setup", req.url));
+  if (mode !== "real") {
+    const target = redirectFor(mode, path, false);
+    return target ? NextResponse.redirect(new URL(target, req.url)) : NextResponse.next();
   }
-  if (isSetupPage) return NextResponse.redirect(new URL("/", req.url));
 
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(supabaseUrl!, supabaseKey!, {
@@ -29,19 +27,16 @@ export async function proxy(req: NextRequest) {
 
   // Checks the session's signature and refreshes it when it has expired.
   const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
+  const target = redirectFor(mode, path, Boolean(data?.claims));
+  if (!target) return res;
 
-  function redirectTo(target: string) {
-    const redirect = NextResponse.redirect(new URL(target, req.url));
-    // Keep a session that was refreshed during this request.
-    res.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-    return redirect;
-  }
-
-  const isAuthPage = path.startsWith("/auth");
-  if (!signedIn && !isAuthPage) return redirectTo("/auth");
-  if (signedIn && path === "/auth") return redirectTo("/announcements");
-  return res;
+  const url = new URL(target, req.url);
+  // Links in Supabase's emails carry a code that the sign-in page needs.
+  if (target === "/auth") url.search = req.nextUrl.search;
+  const redirect = NextResponse.redirect(url);
+  // Keep a session that was refreshed during this request.
+  res.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
 }
 
 export const config = {

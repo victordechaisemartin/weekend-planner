@@ -545,5 +545,5 @@ create policy "admins manage photos" on storage.objects for all to authenticated
 -- ============================================================
 
 alter publication supabase_realtime add table
-  public.announcements, public.announcement_reactions, public.guests, public.cars,
-  public.car_passengers, public.score_entries, public.visibility;
+  public.announcements, public.announcement_reactions, public.guests, public.attendance,
+  public.cars, public.car_passengers, public.score_entries, public.visibility;
