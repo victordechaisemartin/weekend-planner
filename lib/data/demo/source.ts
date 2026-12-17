@@ -120,6 +120,25 @@ export function createDemoSource(options: {
 
     account: null,
 
+    admin: {
+      async wipeGuests() {
+        requireAdmin();
+        const myId = me();
+        const removed = new Set(weekend().guests.filter((g) => g.id !== myId).map((g) => g.id));
+        const keptCars = new Set(weekend().cars.filter((c) => !removed.has(c.driverId)).map((c) => c.id));
+        change({
+          guests: weekend().guests.filter((g) => g.id === myId),
+          attendance: weekend().attendance.filter((a) => !removed.has(a.guestId)),
+          cars: weekend().cars.filter((c) => keptCars.has(c.id)),
+          carPassengers: weekend().carPassengers.filter((p) => keptCars.has(p.carId) && !removed.has(p.guestId)),
+          bikes: weekend().bikes.filter((b) => !removed.has(b.riderId)),
+          sleepingPlaces: weekend().sleepingPlaces.filter((p) => !removed.has(p.hostId)),
+          sleepers: weekend().sleepers.filter((s) => !removed.has(s.guestId)),
+          adminIds: weekend().adminIds.filter((id) => !removed.has(id)),
+        });
+      },
+    },
+
     session: {
       async get() {
         const guest = weekend().guests.find((g) => g.id === me());

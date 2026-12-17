@@ -823,5 +823,13 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
         "car_passengers",
       ]),
     },
+
+    admin: {
+      async wipeGuests() {
+        const me = await requireMe();
+        const { error } = await client.from("guests").delete().neq("id", me);
+        if (error) throw toDataError(error);
+      },
+    },
   };
 }

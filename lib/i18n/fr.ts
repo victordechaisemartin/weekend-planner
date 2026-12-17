@@ -579,6 +579,12 @@ export const fr = {
     postNews: "Poster une annonce",
     editLineup: "Modifier l'affiche",
     addRoom: "Ajouter une chambre",
+    download: "📥 Télécharger toutes les données",
+    downloading: "Téléchargement…",
+    wipeGuests: "🗑️ Supprimer les infos personnelles",
+    wipeConfirm: "Supprimer les noms et profils de tout le monde ? Télécharge d'abord les données. Cette action est irréversible.",
+    wipeYes: "Oui, supprimer",
+    wiped: "Infos personnelles supprimées ✓",
   },
   guestList: {
     total: "Participants",

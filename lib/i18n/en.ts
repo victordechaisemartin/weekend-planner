@@ -574,6 +574,12 @@ export const en: Dictionary = {
     postNews: "Post an announcement",
     editLineup: "Edit the line-up",
     addRoom: "Add a room",
+    download: "📥 Download all data",
+    downloading: "Downloading…",
+    wipeGuests: "🗑️ Delete personal info",
+    wipeConfirm: "Delete everyone's names and profiles? Download the data first. This cannot be undone.",
+    wipeYes: "Yes, delete",
+    wiped: "Personal info deleted ✓",
   },
   guestList: {
     total: "Guests",

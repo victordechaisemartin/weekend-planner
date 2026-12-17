@@ -92,9 +92,20 @@ describe("the games in the settings", () => {
 
 describe("moments", () => {
   const french = { morning: "matin", midday: "midi", evening: "soir" };
+  // Fixed so that customising weekend.config.ts dates does not break these.
+  const base = {
+    startsAt: "2027-06-18T19:00:00+02:00",
+    timeZone: "Europe/Paris",
+    days: 3,
+    moments: [
+      { day: 0, part: "evening" as const }, { day: 1, part: "midday" as const },
+      { day: 1, part: "evening" as const }, { day: 2, part: "midday" as const },
+      { day: 2, part: "evening" as const }, { day: 3, part: "midday" as const },
+    ],
+  };
 
   it("are named after the real days, and can fall the day after the event", () => {
-    const named = namedMoments(weekend, "fr-FR", french);
+    const named = namedMoments(base, "fr-FR", french);
     expect(named.map((m) => m.label)).toEqual([
       "Vendredi soir", "Samedi midi", "Samedi soir", "Dimanche midi", "Dimanche soir", "Lundi midi",
     ]);
@@ -102,9 +113,9 @@ describe("moments", () => {
   });
 
   it("keep their keys when the event moves, so that answers are not lost", () => {
-    const moved = { ...weekend, startsAt: "2027-07-01T19:00:00+02:00" };
-    const keys = (c: typeof weekend) => namedMoments(c, "fr-FR", french).map((m) => m.key);
-    expect(keys(moved)).toEqual(keys(weekend));
+    const moved = { ...base, startsAt: "2027-07-01T19:00:00+02:00" };
+    const keys = (c: typeof base) => namedMoments(c, "fr-FR", french).map((m) => m.key);
+    expect(keys(moved)).toEqual(keys(base));
     expect(namedMoments(moved, "fr-FR", french)[0].label).toBe("Jeudi soir");
   });
 

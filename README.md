@@ -3,8 +3,7 @@
 A template app to organise a weekend with friends: news, planning, line-up, carpooling, sleeping
 places, maps, scores, a tournament and bingo. Made for phones first.
 
-> **Work in progress.** Every page works, in the demo and with a database. The guide for a real
-> weekend is still to come. See [Status](#status).
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvictordechaisemartin%2Fweekend-planner)
 
 ## Try the demo
 
@@ -91,6 +90,26 @@ npm run check
 This looks for secrets, then runs the type check, lint, tests and build. GitHub runs the same checks
 on every push, and also tests the database access rules.
 
+## After the weekend
+
+The admin dashboard has two buttons at the bottom for when the weekend is over:
+
+- **Download all data** saves a JSON file with the guest list, cars, sleeping places, planning,
+  announcements and line-up. Keep it somewhere safe before you delete anything.
+- **Delete personal info** removes every guest's name, diets and profile from the database (cars,
+  beds and attendance go with them). Your own admin account stays so you can still sign in.
+
+## Use this template
+
+1. Click **Use this template** at the top of this page on GitHub to get your own copy.
+2. Try the demo: `npm install && npm run dev`, open http://localhost:3000.
+3. Edit `weekend.config.ts` with your event's name, dates and pages.
+4. Connect a database (see [Connect a database](#connect-a-database)).
+5. After the weekend: download your data, then delete personal info from the dashboard.
+
+To mark your own copy as a template for others, go to its Settings on GitHub and tick
+**Template repository**.
+
 ## Status
 
 - [x] Clean project on current versions of Next.js and React
@@ -107,7 +126,7 @@ on every push, and also tests the database access rules.
 - [x] Map of the venue
 - [x] Admin dashboard, guest list and exports
 - [x] On/off switch for each page
-- [ ] Setup guide for a real weekend
+- [x] Setup guide for a real weekend
 
 ## Credits
 

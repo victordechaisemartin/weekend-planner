@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import SleepingForm from "@/components/features/sleeping/SleepingForm";
 import LoadFailed from "@/components/ui/LoadFailed";
 import { useChanges } from "@/components/ui/useChanges";
 import { data } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
+import { downloadFile } from "@/lib/download";
 import { allFreeBeds, allFreeSeats, type GuestRow } from "@/lib/guests";
 import { moments, t, timeAgo } from "@/lib/i18n";
 import { isOn } from "@/lib/routes";
 import { useEventStart } from "@/lib/useEventStart";
 import { useGuests } from "@/lib/useGuests";
+import { slug } from "@/lib/weekend";
 import { weekend } from "@/weekend.config";
 
 const DAY = 86_400_000;
@@ -26,6 +29,8 @@ export default function DashboardPage() {
   const startsAt = Date.parse(useEventStart());
   const [now] = useState(() => Date.now());
   const [addingRoom, setAddingRoom] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [confirmWipe, setConfirmWipe] = useState(false);
 
   const me = session?.status === "ready" ? session.guest : null;
   const days = Math.ceil((startsAt - now) / DAY);
@@ -95,6 +100,46 @@ export default function DashboardPage() {
           <button type="button" onClick={() => setAddingRoom(true)} className={`${action} bg-mint`}>
             🏠 {t.dashboard.addRoom}
           </button>
+        )}
+      </div>
+
+      <div className="space-y-3 border-t border-charcoal/10 pt-3">
+        <button
+          type="button"
+          disabled={downloading}
+          onClick={async () => {
+            setDownloading(true);
+            const [attendance, cars, bikes, sleeping, planning, news, lineup] = await Promise.all([
+              data.attendance.list(),
+              isOn("/cars") ? data.cars.list() : [],
+              isOn("/cars") ? data.bikes.list() : [],
+              isOn("/sleeping") ? data.sleeping.list() : [],
+              data.planning.get(),
+              data.news.list(),
+              data.lineup.list(),
+            ]);
+            const json = JSON.stringify({ attendance, cars, bikes, sleeping, planning, news, lineup }, null, 2);
+            downloadFile(`${slug(weekend.name)}-data.json`, new Blob([json], { type: "application/json" }));
+            setDownloading(false);
+          }}
+          className={`${action} bg-mint`}
+        >
+          {downloading ? t.dashboard.downloading : t.dashboard.download}
+        </button>
+        {!confirmWipe ? (
+          <button type="button" onClick={() => setConfirmWipe(true)} className={`${action} bg-pink/50`}>
+            {t.dashboard.wipeGuests}
+          </button>
+        ) : (
+          <ConfirmPanel
+            question={t.dashboard.wipeConfirm}
+            yes={t.dashboard.wipeYes}
+            busy={false}
+            onYes={() => {
+              save(() => data.admin.wipeGuests(), t.dashboard.wiped, () => setConfirmWipe(false));
+            }}
+            onCancel={() => setConfirmWipe(false)}
+          />
         )}
       </div>
 

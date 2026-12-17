@@ -141,6 +141,10 @@ export type Subscribe = (onChange: () => void) => () => void;
 
 export type DataSource = GamesSource & SiteMapSource & {
   account: Account | null;
+  admin: {
+    /** After the weekend: removes every guest except the current admin. Cascades to cars, beds, etc. */
+    wipeGuests: () => Promise<void>;
+  };
   session: {
     get: () => Promise<Session>;
     subscribe: Subscribe;
