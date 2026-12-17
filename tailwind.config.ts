@@ -14,6 +14,10 @@ const config: Config = {
         // For error messages: pink is too pale to read
         berry: "#A3305A",
       },
+      keyframes: {
+        drift: { from: { transform: "translateX(-300px)" }, to: { transform: "translateX(calc(100vw + 300px))" } },
+      },
+      animation: { drift: "drift 60s linear infinite" },
     },
   },
 };

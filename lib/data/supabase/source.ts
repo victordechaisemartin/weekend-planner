@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   byName,
+  cleanActivity,
+  cleanArtist,
   cleanBike,
   cleanCar,
   cleanMessage,
@@ -8,7 +10,10 @@ import {
   cleanSleeping,
   countReactions,
   DataError,
+  moved,
   sortSleeping,
+  type Activity,
+  type ActivityDraft,
   type BikeDraft,
   type CarDraft,
   type DataErrorCode,
@@ -19,6 +24,7 @@ import {
   type SleepingDraft,
   type Subscribe,
 } from "../types";
+import { sortActivities } from "@/lib/schedule";
 
 type AnnouncementRow = {
   id: string;
@@ -65,6 +71,14 @@ type SleepingRow = SleepingDraft & {
   id: string;
   host: PersonRow;
   sleeping_guests: { guests: Sleeper }[];
+};
+type ArtistRow = {
+  id: string;
+  name: string | null;
+  alias: string | null;
+  style: string | null;
+  photo_path: string | null;
+  revealed: boolean;
 };
 
 const DUPLICATE = "23505";
@@ -120,8 +134,8 @@ function requireOneRow(rows: unknown[] | null) {
   if (!rows?.length) throw new DataError("not_allowed", "Nothing was changed");
 }
 
-/** Tables where each row belongs to the guest who added it */
-type OwnedTable = "cars" | "bikes" | "sleeping_places";
+/** Tables whose rows are changed by their id */
+type RowTable = "cars" | "bikes" | "sleeping_places" | "artists" | "schedule_items";
 
 const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   seats,
@@ -132,6 +146,11 @@ const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   note: note || null,
   stops,
 });
+
+const activityFields = (draft: ActivityDraft) => {
+  const { day, time, name } = cleanActivity(draft);
+  return { day_index: day, time_label: time, activity: name };
+};
 
 const bikeFields = ({ from, departsAt, model, note }: BikeDraft) => ({
   address: from.address,
@@ -157,7 +176,7 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
   /** Tells a change that a rule forbids from one to a row that is gone. */
   async function requireChanged(
     rows: unknown[] | null,
-    table: OwnedTable | "car_passengers" | "sleeping_guests",
+    table: RowTable | "car_passengers" | "sleeping_guests",
     match: Record<string, string>
   ) {
     if (rows?.length) return;
@@ -169,15 +188,46 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
     throw new DataError(count ? "not_allowed" : "not_found", "Nothing was changed");
   }
 
-  async function updateRow(table: OwnedTable, id: string, fields: object) {
+  async function updateRow(table: RowTable, id: string, fields: object) {
     const { data, error } = await client.from(table).update(fields).eq("id", id).select("id");
     if (error) throw toDataError(error);
     await requireChanged(data, table, { id });
   }
-  async function removeRow(table: OwnedTable, id: string) {
+  async function removeRow(table: RowTable, id: string) {
     const { data, error } = await client.from(table).delete().eq("id", id).select("id");
     if (error) throw toDataError(error);
     await requireChanged(data, table, { id });
+  }
+
+  const photos = client.storage.from("photos");
+
+  /** Saves a picture under a random name, because anyone with its address can open it. */
+  async function uploadPhoto(photo: Blob): Promise<string> {
+    const path = `artists/${crypto.randomUUID()}.${photo.type.split("/")[1]}`;
+    const { error } = await photos.upload(path, photo, {
+      contentType: photo.type,
+      cacheControl: "31536000", // the file behind a name never changes
+    });
+    if (error) {
+      const refused = "statusCode" in error && String(error.statusCode) === "403";
+      throw new DataError(refused ? "not_allowed" : "failed", error.message);
+    }
+    return path;
+  }
+  /** A file left behind harms nobody, so this never stops what comes next. */
+  async function deletePhoto(path: string | null | undefined) {
+    if (!path) return;
+    const { error } = await photos.remove([path]);
+    if (error) console.warn(error);
+  }
+  async function photoOf(id: string): Promise<string | null> {
+    const { data, error } = await client
+      .from("artists")
+      .select("photo_path")
+      .eq("id", id)
+      .maybeSingle<{ photo_path: string | null }>();
+    if (error) throw toDataError(error);
+    return data?.photo_path ?? null;
   }
 
   /** Everyone has one bed. The new one is taken first, so nobody can end up without. */
@@ -523,6 +573,116 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
         await requireChanged(data, "sleeping_guests", bed);
       },
       subscribe: listenTo("sleeping", ["sleeping_places", "sleeping_guests", "guests"]),
+    },
+
+    lineup: {
+      async list() {
+        // This function leaves out the name and photo of hidden artists for guests.
+        const { data, error } = await client.rpc("lineup").returns<ArtistRow[]>();
+        if (error) throw toDataError(error);
+        return (data as ArtistRow[]).map((row) => ({
+          id: row.id,
+          name: row.name ?? "",
+          alias: row.alias ?? "",
+          style: row.style ?? "",
+          photo: row.photo_path && photos.getPublicUrl(row.photo_path).data.publicUrl,
+          revealed: row.revealed,
+        }));
+      },
+      async add(draft) {
+        const { photo, ...fields } = cleanArtist(draft);
+        const last = await client
+          .from("artists")
+          .select("display_order")
+          .order("display_order", { ascending: false })
+          .limit(1)
+          .maybeSingle<{ display_order: number }>();
+        if (last.error) throw toDataError(last.error);
+
+        const photo_path = photo ? await uploadPhoto(photo) : null;
+        const { error } = await client
+          .from("artists")
+          .insert({ ...fields, photo_path, display_order: (last.data?.display_order ?? -1) + 1 });
+        if (error) {
+          await deletePhoto(photo_path);
+          throw toDataError(error);
+        }
+      },
+      async update(id, draft) {
+        const { photo, ...fields } = cleanArtist(draft);
+        if (photo === undefined) return updateRow("artists", id, fields);
+
+        const before = await photoOf(id);
+        const photo_path = photo && (await uploadPhoto(photo));
+        try {
+          await updateRow("artists", id, { ...fields, photo_path });
+        } catch (error) {
+          await deletePhoto(photo_path);
+          throw error;
+        }
+        await deletePhoto(before);
+      },
+      setRevealed: (id, revealed) => updateRow("artists", id, { revealed }),
+      async move(id, by) {
+        const { data, error } = await client
+          .from("artists")
+          .select("id, display_order")
+          .order("display_order")
+          .order("id")
+          .returns<{ id: string; display_order: number }[]>();
+        if (error) throw toDataError(error);
+        for (const [order, artist] of (moved(data, id, by) ?? []).entries()) {
+          if (artist.display_order !== order) {
+            await updateRow("artists", artist.id, { display_order: order });
+          }
+        }
+      },
+      async remove(id) {
+        const photo = await photoOf(id);
+        await removeRow("artists", id);
+        await deletePhoto(photo);
+      },
+      // The database does not announce changes to artists, so that a hidden one
+      // cannot leak that way. Screens load the line-up again when people return.
+      subscribe: () => () => {},
+    },
+
+    planning: {
+      async get() {
+        const [visibility, items] = await Promise.all([
+          client
+            .from("visibility")
+            .select("visible")
+            .eq("feature", "planning")
+            .maybeSingle<{ visible: boolean }>(),
+          client
+            .from("schedule_items")
+            .select("id, day:day_index, time:time_label, name:activity")
+            .returns<Activity[]>(),
+        ]);
+        if (visibility.error) throw toDataError(visibility.error);
+        if (items.error) throw toDataError(items.error);
+        return {
+          visible: visibility.data?.visible ?? false,
+          activities: sortActivities(items.data),
+        };
+      },
+      async setVisible(visible) {
+        const { data, error } = await client
+          .from("visibility")
+          .update({ visible })
+          .eq("feature", "planning")
+          .select("feature");
+        if (error) throw toDataError(error);
+        requireOneRow(data);
+      },
+      async add(draft) {
+        const { error } = await client.from("schedule_items").insert(activityFields(draft));
+        if (error) throw toDataError(error);
+      },
+      update: async (id, draft) => updateRow("schedule_items", id, activityFields(draft)),
+      remove: (id) => removeRow("schedule_items", id),
+      subscribe: listenTo("planning", ["visibility"]),
     },
 
     news: {

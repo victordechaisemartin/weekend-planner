@@ -62,6 +62,13 @@ describe("places to sleep in the settings", () => {
   });
 });
 
+describe("the line-up in the settings", () => {
+  it("can be left out, but not left without a title", () => {
+    expect(findProblems({ ...weekend, lineup: undefined })).toEqual([]);
+    expect(findProblems({ ...weekend, lineup: { title: " ", emoji: "🎧" } })).toEqual(["lineup.title is empty"]);
+  });
+});
+
 describe("moments", () => {
   const french = { morning: "matin", midday: "midi", evening: "soir" };
 

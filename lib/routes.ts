@@ -10,9 +10,12 @@ const READY_PAGES = [
   "/announcements",
   "/cars",
   "/map",
+  "/planning",
   "/profile",
   "/sleeping",
   "/admin/announcements",
+  "/admin/lineup",
+  "/admin/planning",
   "/admin/presence",
 ];
 

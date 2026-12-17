@@ -6,7 +6,7 @@ import { data, type Session, type Subscribe } from "./index";
 type Loaded<T> = { value: T | null; failed: boolean; reload: () => Promise<void> };
 
 /**
- * Loads a value and loads it again whenever it changes.
+ * Loads a value, then again whenever it changes or the visitor comes back.
  * `load` and `subscribe` must stay the same between renders.
  */
 export function useLive<T>(load: () => Promise<T>, subscribe: Subscribe): Loaded<T> {
@@ -30,7 +30,16 @@ export function useLive<T>(load: () => Promise<T>, subscribe: Subscribe): Loaded
 
   useEffect(() => {
     void reload();
-    return subscribe(() => void reload());
+    // Phones cut the live connection of an app that is not on screen.
+    const onReturn = () => {
+      if (document.visibilityState === "visible") void reload();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    const unsubscribe = subscribe(() => void reload());
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      unsubscribe();
+    };
   }, [reload, subscribe]);
 
   return { value, failed, reload };

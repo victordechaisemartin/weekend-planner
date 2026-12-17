@@ -20,6 +20,8 @@ export type WeekendConfig = {
   days: number;
   moments: Moment[];
   sleeping: SleepingKind[];
+  /** Cards for the people on stage. Leave it out when there are none. */
+  lineup?: { title: string; emoji: string };
   place: {
     name: string;
     address: string;
@@ -81,6 +83,7 @@ export function findProblems(c: WeekendConfig): string[] {
       problems.push(`sleeping: "${kind}" is there twice`);
     }
   }
+  if (c.lineup && !c.lineup.title.trim()) problems.push("lineup.title is empty");
   if (!c.place.address.trim()) problems.push("place.address is empty");
   if (!(Math.abs(c.place.lat) <= 90)) problems.push("place.lat should be between -90 and 90");
   if (!(Math.abs(c.place.lng) <= 180)) problems.push("place.lng should be between -180 and 180");

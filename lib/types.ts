@@ -31,16 +31,6 @@ export type Announcement = {
   reactions: Record<string, number>;
 };
 
-export type DJ = {
-  id: string;
-  event_id: string;
-  name: string;
-  photo_url: string | null;
-  bio: string | null;
-  set_time: string | null;
-  revealed: boolean;
-};
-
 export type FestivalTeam = {
   id: string;
   name: string;

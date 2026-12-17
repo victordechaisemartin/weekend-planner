@@ -13,6 +13,17 @@ export const t = dictionaries[weekend.language];
 /** For dates and numbers */
 export const locale = { fr: "fr-FR", en: "en-GB" }[weekend.language];
 
+/** "Vendredi 18 juin", for a date such as 2027-06-18 */
+export function dayName(date: string): string {
+  const name = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /** The moments of the event, with their names */
 export const moments = namedMoments(weekend, locale, t.parts);
 

@@ -218,7 +218,7 @@ export default function DashboardPage() {
           📢 Poster une annonce
         </Link>
         <Link
-          href="/admin/djs"
+          href="/admin/lineup"
           className="flex items-center justify-center gap-2 rounded-full py-4 text-base font-bold shadow-md active:scale-95 transition-transform"
           style={{ background: "#C9B8E8", color: "#2D2D2D" }}
         >

@@ -39,7 +39,8 @@ export default function Sheet({
         event.preventDefault();
         onClose();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-cream px-6 pb-8 pt-5 text-charcoal backdrop:bg-charcoal/50 sm:m-auto sm:max-w-md sm:rounded-3xl"
+      // "!": a page that spaces its children would push this one out of place.
+      className="!m-0 !mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-cream px-6 pb-8 pt-5 text-charcoal backdrop:bg-charcoal/50 sm:!m-auto sm:max-w-md sm:rounded-3xl"
     >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 id={titleId} className="text-lg font-bold">

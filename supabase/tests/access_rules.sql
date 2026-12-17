@@ -125,6 +125,11 @@ select t.rows('guest cannot read the artists table', 0, 'select * from public.ar
 select t.rows('planning is hidden at first', 0, 'select * from public.schedule_items');
 select t.rows('scores are open at first', 1, 'select * from public.score_entries');
 select t.fails('guest cannot add points', 'row-level security', $$insert into public.score_entries (team_id, category_id, points) values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 99)$$);
+select t.fails('guest cannot add an activity', 'row-level security', $$insert into public.schedule_items (day_index, activity) values (0, 'Mine')$$);
+select t.fails('guest cannot add an artist', 'row-level security', $$insert into public.artists (name) values ('Me')$$);
+select t.rows('guest cannot reveal an artist', 0, 'update public.artists set revealed = true');
+select t.rows('guest cannot delete an artist', 0, 'delete from public.artists');
+select t.rows('guest can read that planning is hidden', 1, $$select * from public.visibility where feature = 'planning' and not visible$$);
 select t.rows('guest cannot open planning', 0, $$update public.visibility set visible = true$$);
 
 -- ---------- cars ----------
@@ -195,6 +200,13 @@ select t.act_as('00000000-0000-0000-0000-00000000000a');
 -- ---------- admin ----------
 select t.rows('admin sees hidden artists', 1, $$select * from public.lineup() where name = 'DJ Secret'$$);
 select t.rows('admin sees hidden planning', 1, 'select * from public.schedule_items');
+select t.rows('admin changes the order', 2, 'update public.artists set display_order = 3 - display_order');
+select t.rows('the new order is followed', 1, $$select * from (select name from public.lineup() limit 1) first where name = 'DJ Secret'$$);
+select t.rows('admin adds an artist', 1, $$insert into public.artists (name, display_order) values ('DJ New', 3)$$);
+select t.rows('admin deletes an artist', 1, $$delete from public.artists where name = 'DJ New'$$);
+select t.rows('admin adds an activity', 1, $$insert into public.schedule_items (day_index, time_label, activity) values (3, '12h', 'Brunch')$$);
+select t.rows('admin edits an activity', 1, $$update public.schedule_items set activity = 'Last brunch' where day_index = 3$$);
+select t.rows('admin deletes an activity', 1, 'delete from public.schedule_items where day_index = 3');
 select t.rows('admin opens planning, closes scores', 2, 'update public.visibility set visible = not visible');
 select t.rows('admin adds a team', 1, $$insert into public.teams (name, color) values ('Blues', 'blue')$$);
 insert into public.tournament_pairs (id, name, team_id) values

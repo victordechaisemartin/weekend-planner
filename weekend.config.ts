@@ -34,6 +34,10 @@ export const weekend = defineWeekend({
   // Only admins can add a "room".
   sleeping: ["tent", "van", "room", "other"],
 
+  // Cards for DJs, bands, cooks, speakers... Admins can keep a name secret
+  // until the day they choose. Delete this line if you have nobody on stage.
+  lineup: { title: "Artistes", emoji: "🎧" },
+
   place: {
     name: "Le Grand Pré",
     address: "Bourges, France",

@@ -99,6 +99,33 @@ export type SleepingPlace = {
 };
 export type SleepingDraft = Pick<SleepingPlace, "name" | "kind" | "capacity">;
 
+/** Guests get a hidden artist as an empty card: no name, no photo. */
+export type Artist = {
+  id: string;
+  name: string;
+  alias: string;
+  style: string;
+  /** Address of the picture */
+  photo: string | null;
+  revealed: boolean;
+};
+export type ArtistDraft = Pick<Artist, "name" | "alias" | "style" | "revealed"> & {
+  /** A new picture, null to remove it, or nothing to keep the one there is */
+  photo?: Blob | null;
+};
+
+export type Activity = {
+  id: string;
+  /** 0 is the first day */
+  day: number;
+  /** As people write it: "18h", "13h-16h", or nothing */
+  time: string;
+  name: string;
+};
+export type ActivityDraft = Omit<Activity, "id">;
+/** Guests get no activities until an admin shows the planning. */
+export type Planning = { visible: boolean; activities: Activity[] };
+
 export type Counts = { guests: number; cars: number; freeSeats: number };
 
 /** Call the returned function to stop listening. */
@@ -151,6 +178,28 @@ export type DataSource = {
     leave: (id: string, guestId: string) => Promise<void>;
     subscribe: Subscribe;
   };
+  lineup: {
+    /** In the order chosen by the admins */
+    list: () => Promise<Artist[]>;
+    /** Everything below is for admins */
+    add: (draft: ArtistDraft) => Promise<void>;
+    update: (id: string, draft: ArtistDraft) => Promise<void>;
+    setRevealed: (id: string, revealed: boolean) => Promise<void>;
+    /** One step up (-1) or down (1) */
+    move: (id: string, by: -1 | 1) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+    subscribe: Subscribe;
+  };
+  planning: {
+    /** Activities in the order of the weekend */
+    get: () => Promise<Planning>;
+    /** Everything below is for admins */
+    setVisible: (visible: boolean) => Promise<void>;
+    add: (draft: ActivityDraft) => Promise<void>;
+    update: (id: string, draft: ActivityDraft) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+    subscribe: Subscribe;
+  };
   news: {
     /** Pinned first, then newest first */
     list: () => Promise<Announcement[]>;
@@ -173,6 +222,7 @@ export type DataErrorCode =
   | "too_many_passengers"
   | "place_full"
   | "too_many_guests"
+  | "bad_photo"
   // signing in and joining
   | "bad_login"
   | "email_taken"
@@ -297,6 +347,50 @@ export function sortSleeping(places: SleepingPlace[]): SleepingPlace[] {
 
 export function freeBeds(place: { capacity: number; sleepers: unknown[] }): number {
   return Math.max(0, place.capacity - place.sleepers.length);
+}
+
+export const ARTIST_MAX = 60;
+export const ACTIVITY_MAX = 80;
+export const TIME_MAX = 20;
+/** The last day the database accepts, counting from 0 */
+export const LAST_DAY = 13;
+/** The database refuses any other picture. */
+export const PHOTO_TYPES = ["image/webp", "image/png", "image/jpeg"];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+export function cleanArtist(draft: ArtistDraft): ArtistDraft {
+  const { photo, revealed } = draft;
+  const name = cleanText(draft.name, ARTIST_MAX);
+  if (!name) throw new DataError("invalid", "The name is empty");
+  if (photo && (!PHOTO_TYPES.includes(photo.type) || photo.size > PHOTO_MAX_BYTES)) {
+    throw new DataError("bad_photo");
+  }
+  return {
+    name,
+    alias: cleanText(draft.alias, ARTIST_MAX),
+    style: cleanText(draft.style, ARTIST_MAX),
+    revealed,
+    photo,
+  };
+}
+
+export function cleanActivity(draft: ActivityDraft): ActivityDraft {
+  const name = cleanText(draft.name, ACTIVITY_MAX);
+  if (!name) throw new DataError("invalid", "The activity is empty");
+  if (!Number.isInteger(draft.day) || draft.day < 0 || draft.day > LAST_DAY) {
+    throw new DataError("invalid", "Unusable day");
+  }
+  return { day: draft.day, time: cleanText(draft.time, TIME_MAX), name };
+}
+
+/** The same list with one item moved one step, or null if it cannot move */
+export function moved<T extends { id: string }>(list: T[], id: string, by: -1 | 1): T[] | null {
+  const from = list.findIndex((item) => item.id === id);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= list.length) return null;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
 }
 
 export function freeSeats(car: { seats: number; passengers: unknown[] }): number {

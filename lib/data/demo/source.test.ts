@@ -246,6 +246,94 @@ describe("demo sleeping places", () => {
   );
 });
 
+describe("demo line-up", () => {
+  const draft = { name: " DJ Test ", alias: "", style: " Rock ", revealed: false };
+  const photo = (type: string, size = 4) => new Blob([new Uint8Array(size)], { type });
+
+  it("shows a hidden artist to admins only", async () => {
+    const { source, controls } = open();
+    const secret = { id: "lavender", name: "", alias: "", style: "", photo: null, revealed: false };
+    expect((await source.lineup.list()).at(-1)).toEqual(secret);
+    expect(JSON.stringify(await source.lineup.list())).not.toContain("Lavande");
+    controls.setPersona("admin");
+    expect((await source.lineup.list()).at(-1)!.name).toBe("Lady Lavande");
+    await source.lineup.setRevealed("lavender", true);
+    controls.setPersona("guest");
+    expect((await source.lineup.list()).at(-1)!.photo).toBe("/artists/lavender.svg");
+  });
+
+  it("is changed by admins only", async () => {
+    const { lineup } = open().source;
+    const refused = { code: "not_allowed" };
+    await expect(lineup.add(draft)).rejects.toMatchObject(refused);
+    await expect(lineup.update("daisy", draft)).rejects.toMatchObject(refused);
+    await expect(lineup.setRevealed("lavender", true)).rejects.toMatchObject(refused);
+    await expect(lineup.move("daisy", 1)).rejects.toMatchObject(refused);
+    await expect(lineup.remove("daisy")).rejects.toMatchObject(refused);
+  });
+
+  it("adds, changes the photo, moves and removes", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    const find = async (name: string) => (await source.lineup.list()).find((a) => a.name === name)!;
+    await source.lineup.add({ ...draft, photo: photo("image/png") });
+    const added = await find("DJ Test");
+    expect(added).toMatchObject({ style: "Rock", photo: "data:image/png;base64,AAAAAA==" });
+    await source.lineup.update(added.id, { ...draft, style: "Jazz" });
+    expect(await find("DJ Test")).toMatchObject({ style: "Jazz", photo: added.photo });
+    await source.lineup.update(added.id, { ...draft, photo: null });
+    expect((await find("DJ Test")).photo).toBeNull();
+
+    const names = async () => (await source.lineup.list()).map((a) => a.id);
+    await source.lineup.move("sunflower", -1);
+    expect((await names()).slice(0, 2)).toEqual(["sunflower", "daisy"]);
+    await source.lineup.move("sunflower", -1);
+    expect((await names())[0]).toBe("sunflower");
+    await source.lineup.remove("sunflower");
+    expect(await names()).not.toContain("sunflower");
+    await expect(source.lineup.remove("sunflower")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("refuses files that are not pictures, or far too large", async () => {
+    const { source, controls } = open();
+    controls.setPersona("admin");
+    for (const bad of [photo("image/svg+xml"), photo("text/html"), photo("image/png", 6_000_000)]) {
+      await expect(source.lineup.add({ ...draft, photo: bad })).rejects.toMatchObject({ code: "bad_photo" });
+    }
+    await expect(source.lineup.add({ ...draft, name: " " })).rejects.toMatchObject({ code: "invalid" });
+  });
+});
+
+describe("demo planning", () => {
+  it("is empty for guests while it is hidden", async () => {
+    const { source, controls } = open();
+    expect((await source.planning.get()).activities.length).toBe(14);
+    await expect(source.planning.setVisible(false)).rejects.toMatchObject({ code: "not_allowed" });
+    controls.setPersona("admin");
+    await source.planning.setVisible(false);
+    expect((await source.planning.get()).activities.length).toBe(14);
+    controls.setPersona("guest");
+    expect(await source.planning.get()).toEqual({ visible: false, activities: [] });
+  });
+
+  it("is changed by admins only, and stays in order", async () => {
+    const { source, controls } = open();
+    const draft = { day: 0, time: " 18h30 ", name: " Discours " };
+    await expect(source.planning.add(draft)).rejects.toMatchObject({ code: "not_allowed" });
+    await expect(source.planning.remove("day-0-0")).rejects.toMatchObject({ code: "not_allowed" });
+    controls.setPersona("admin");
+    await source.planning.add(draft);
+    const [, second] = (await source.planning.get()).activities;
+    expect(second).toMatchObject({ time: "18h30", name: "Discours" });
+    await source.planning.update(second.id, { ...draft, day: 2, time: "" });
+    expect((await source.planning.get()).activities.at(-1)!.id).toBe(second.id);
+    await source.planning.remove(second.id);
+    await expect(source.planning.update(second.id, draft)).rejects.toMatchObject({ code: "not_found" });
+    await expect(source.planning.add({ ...draft, name: "" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(source.planning.add({ ...draft, day: 14 })).rejects.toMatchObject({ code: "invalid" });
+  });
+});
+
 describe("demo profile", () => {
   it("belongs to whoever the visitor is", async () => {
     const { source, controls } = open();

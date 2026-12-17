@@ -1,5 +1,13 @@
 import type { Language } from "@/lib/weekend";
-import type { BikeDraft, CarDraft, DrinkLevel, ReactionEmoji, SleepingDraft } from "@/lib/data/types";
+import type {
+  Activity,
+  Artist,
+  BikeDraft,
+  CarDraft,
+  DrinkLevel,
+  ReactionEmoji,
+  SleepingDraft,
+} from "@/lib/data/types";
 import type { DietKey } from "@/lib/diets";
 
 // The fictional weekend behind the demo. Everyone here is invented, and cars
@@ -25,6 +33,10 @@ export type DemoState = {
   bikes: ({ id: string; riderId: string } & BikeDraft)[];
   sleepingPlaces: ({ id: string; hostId: string } & SleepingDraft)[];
   sleepers: { placeId: string; guestId: string }[];
+  /** In the order they are shown */
+  artists: Artist[];
+  planningVisible: boolean;
+  activities: Activity[];
 };
 
 /** The two people a demo visitor can be. */
@@ -75,6 +87,35 @@ function momentsOf(there: Person["there"], moments: string[]): string[] {
 const idOf = (name: string) =>
   name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Drawn for the template: public/artists. The last one is still a secret. */
+const ARTISTS: Record<Language, [id: string, name: string, alias: string, style: string][]> = {
+  fr: [
+    ["daisy", "DJ Pétale", "alias Marguerite des Platines", "House champêtre"],
+    ["sunflower", "MC Tournesol", "toujours face au soleil", "Disco d'été"],
+    ["poppies", "Les Coquelicots", "duo acoustique", "Folk des talus"],
+    ["lavender", "Lady Lavande", "la voix de la nuit", "Électro douce"],
+  ],
+  en: [
+    ["daisy", "DJ Petal", "a.k.a. Daisy Decks", "Garden house"],
+    ["sunflower", "MC Sunflower", "always facing the sun", "Summer disco"],
+    ["poppies", "The Poppies", "acoustic duo", "Roadside folk"],
+    ["lavender", "Lady Lavender", "the voice of the night", "Soft electro"],
+  ],
+};
+
+const ACTIVITIES: Record<Language, [time: string, name: string][][]> = {
+  fr: [
+    [["18h", "Ouverture"], ["19h", "Atelier couronnes de fleurs"], ["20h", "Pizzas"], ["22h", "Bar à cocktails"]],
+    [["12h", "Burgers"], ["13h-16h", "Jeux en équipe"], ["18h", "Tournoi"], ["20h", "Grand dîner"], ["22h", "Soirée fleurie"], ["2h", "Soupe à l'oignon"]],
+    [["12h", "Brunch"], ["13h-16h", "Balade"], ["18h", "Apéro"], ["19h", "Tacos"]],
+  ],
+  en: [
+    [["6pm", "Doors open"], ["7pm", "Flower crown workshop"], ["8pm", "Pizzas"], ["10pm", "Cocktail bar"]],
+    [["12pm", "Burgers"], ["1pm-4pm", "Team games"], ["6pm", "Tournament"], ["8pm", "Big dinner"], ["10pm", "Flower party"], ["2am", "Onion soup"]],
+    [["12pm", "Brunch"], ["1pm-4pm", "Walk"], ["6pm", "Drinks"], ["7pm", "Tacos"]],
+  ],
+};
+
 const place = (address: string, lat: number, lng: number) => ({ address, lat, lng });
 
 const MESSAGES: Record<
@@ -89,7 +130,7 @@ const MESSAGES: Record<
     welcome:
       "BIENVENUE À TOUS\n\nOn a hâte de vous voir ! À mettre dans le sac :\n🎒 Un duvet et un oreiller\n🔦 Une lampe de poche\n🌼 Votre plus belle tenue fleurie\n\nArrivée possible dès 17h.",
     seats: "Il reste des places dans la voiture d'Emma, au départ de la gare de Nantes. Faites-lui signe !",
-    planning: "Le planning est presque prêt. Une idée d'activité ? Dites-le à Alix.",
+    planning: "Le planning est en ligne. Une idée d'activité en plus ? Dites-le à Alix.",
     emmaNote: "Grand coffre : je peux prendre une tente en plus.",
     hugoNote: "Je conduis doucement et je chante fort.",
     bikeNote: "Balade tranquille le long du canal, qui vient avec moi ?",
@@ -103,7 +144,7 @@ const MESSAGES: Record<
     welcome:
       "WELCOME EVERYONE\n\nWe can't wait to see you! Things to pack:\n🎒 A sleeping bag and a pillow\n🔦 A torch\n🌼 Your best floral outfit\n\nYou can arrive from 5 pm.",
     seats: "There are seats left in Emma's car, leaving from Nantes station. Give her a shout!",
-    planning: "The schedule is almost ready. Got an idea for an activity? Tell Alix.",
+    planning: "The planning is online. Got an idea for one more activity? Tell Alix.",
     emmaNote: "Big boot: I can take an extra tent.",
     hugoNote: "I drive slowly and sing loudly.",
     bikeNote: "An easy ride along the canal, who is coming with me?",
@@ -182,6 +223,13 @@ export function exampleWeekend(
       { id: "van-hugo", hostId: "hugo", name: text.van, kind: "van", capacity: 2 },
       { id: "room-alix", hostId: "alix", name: text.room, kind: "room", capacity: 3 },
     ],
+    artists: ARTISTS[language].map(([id, name, alias, style], i) => ({
+      id, name, alias, style, photo: `/artists/${id}.svg`, revealed: i < 3,
+    })),
+    planningVisible: true,
+    activities: ACTIVITIES[language].flatMap((list, day) =>
+      list.map(([time, name], i) => ({ id: `day-${day}-${i}`, day, time, name }))
+    ),
     // Basile and Léon have no bed yet.
     sleepers: [
       ...["chloe", "gaelle", "ines"].map((guestId) => ({ placeId: "tent-chloe", guestId })),

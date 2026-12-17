@@ -2,6 +2,8 @@ import type { Language } from "@/lib/weekend";
 import { DEMO_ADMIN, DEMO_GUEST, exampleWeekend, type DemoState } from "@/lib/example/weekend";
 import {
   byName,
+  cleanActivity,
+  cleanArtist,
   cleanBike,
   cleanCar,
   cleanMessage,
@@ -9,14 +11,16 @@ import {
   cleanSleeping,
   countReactions,
   DataError,
+  moved,
   sortSleeping,
   type DataSource,
 } from "../types";
+import { sortActivities } from "@/lib/schedule";
 import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 4;
+const VERSION = 5;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
@@ -28,6 +32,13 @@ export type DemoControls = {
   reset: () => void;
   subscribe: (onChange: () => void) => () => void;
 };
+
+/** The demo has nowhere to upload a picture, so it keeps the picture itself. */
+async function asDataUrl(photo: Blob): Promise<string> {
+  let bytes = "";
+  for (const byte of new Uint8Array(await photo.arrayBuffer())) bytes += String.fromCharCode(byte);
+  return `data:${photo.type};base64,${btoa(bytes)}`;
+}
 
 /** Plays the part of the database, with the same rules as the migration. */
 export function createDemoSource(options: {
@@ -86,6 +97,14 @@ export function createDemoSource(options: {
     id,
     name: weekend().guests.find((g) => g.id === id)?.name ?? "",
   });
+
+  function changeArtist(id: string, fields: Partial<DemoState["artists"][number]>) {
+    if (!weekend().artists.some((a) => a.id === id)) throw new DataError("not_found");
+    change({ artists: weekend().artists.map((a) => (a.id === id ? { ...a, ...fields } : a)) });
+  }
+  function requireActivity(id: string) {
+    if (!weekend().activities.some((a) => a.id === id)) throw new DataError("not_found");
+  }
 
   const inPlace = (placeId: string) => weekend().sleepers.filter((s) => s.placeId === placeId);
   /** The sleepers once the visitor has moved to this place */
@@ -266,6 +285,75 @@ export function createDemoSource(options: {
         change({
           sleepers: weekend().sleepers.filter((s) => !(s.placeId === id && s.guestId === guestId)),
         });
+      },
+      subscribe: store.subscribe,
+    },
+
+    lineup: {
+      async list() {
+        return weekend().artists.map((a) =>
+          a.revealed || isAdmin() ? a : { ...a, name: "", alias: "", style: "", photo: null }
+        );
+      },
+      async add(draft) {
+        requireAdmin();
+        const { photo, ...fields } = cleanArtist(draft);
+        const artist = {
+          id: crypto.randomUUID(),
+          ...fields,
+          photo: photo ? await asDataUrl(photo) : null,
+        };
+        change({ artists: [...weekend().artists, artist] });
+      },
+      async update(id, draft) {
+        requireAdmin();
+        const { photo, ...fields } = cleanArtist(draft);
+        const picture = photo ? await asDataUrl(photo) : photo;
+        changeArtist(id, picture === undefined ? fields : { ...fields, photo: picture });
+      },
+      async setRevealed(id, revealed) {
+        requireAdmin();
+        changeArtist(id, { revealed });
+      },
+      async move(id, by) {
+        requireAdmin();
+        const artists = moved(weekend().artists, id, by);
+        if (artists) change({ artists });
+      },
+      async remove(id) {
+        requireAdmin();
+        changeArtist(id, {});
+        change({ artists: weekend().artists.filter((a) => a.id !== id) });
+      },
+      subscribe: store.subscribe,
+    },
+
+    planning: {
+      async get() {
+        const { planningVisible: visible, activities } = weekend();
+        return { visible, activities: visible || isAdmin() ? sortActivities(activities) : [] };
+      },
+      async setVisible(visible) {
+        requireAdmin();
+        change({ planningVisible: visible });
+      },
+      async add(draft) {
+        requireAdmin();
+        const activity = { id: crypto.randomUUID(), ...cleanActivity(draft) };
+        change({ activities: [...weekend().activities, activity] });
+      },
+      async update(id, draft) {
+        requireAdmin();
+        requireActivity(id);
+        const fields = cleanActivity(draft);
+        change({
+          activities: weekend().activities.map((a) => (a.id === id ? { ...a, ...fields } : a)),
+        });
+      },
+      async remove(id) {
+        requireAdmin();
+        requireActivity(id);
+        change({ activities: weekend().activities.filter((a) => a.id !== id) });
       },
       subscribe: store.subscribe,
     },

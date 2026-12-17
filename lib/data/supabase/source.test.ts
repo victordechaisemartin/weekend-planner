@@ -18,7 +18,9 @@ function open(reply: (path: string, method: string) => Reply, userId: string | n
         const path = decodeURIComponent(
           url.pathname.replace(/^\/(rest|auth)\/v1\//, "") + url.search
         ).replace(/\+/g, " ");
-        calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const sent =
+          init?.body instanceof FormData ? "a file" : init?.body && JSON.parse(String(init.body));
+        calls.push({ method, path, body: sent || undefined });
         const { status = 200, body = [], headers } = reply(path, method);
         return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
       },
@@ -215,6 +217,107 @@ describe("supabase sleeping places", () => {
     const { source, calls } = open(() => ({ status: 400, body: { code: "P0001", message: "too_many_guests" } }));
     await expect(source.sleeping.update("1", draft)).rejects.toMatchObject({ code: "too_many_guests" });
     expect(calls[0].body).toEqual({ name: "Palace", kind: "tent", capacity: 3 });
+  });
+});
+
+describe("supabase line-up", () => {
+  const draft = { name: " DJ Test ", alias: "", style: "Rock", revealed: false };
+  const photo = new Blob(["x"], { type: "image/webp" });
+  const steps = (calls: { method: string; path: string }[]) =>
+    calls.map((c) => `${c.method} ${c.path.split("?")[0].replace(/[0-9a-f-]{36}/, "<random>")}`);
+  const UPLOAD = "POST /storage/v1/object/photos/artists/<random>.webp";
+  const ERASE = "DELETE /storage/v1/object/photos";
+
+  it("reads the line-up through the function that hides names", async () => {
+    const { source, calls } = open(() => ({
+      body: [
+        { id: "1", name: "DJ", alias: "", style: "Rock", photo_path: "artists/a.webp", revealed: true },
+        { id: "2", name: null, alias: null, style: null, photo_path: null, revealed: false },
+      ],
+    }));
+    const [shown, secret] = await source.lineup.list();
+    expect(shown.photo).toBe("http://supabase.test/storage/v1/object/public/photos/artists/a.webp");
+    expect(secret).toEqual({ id: "2", name: "", alias: "", style: "", photo: null, revealed: false });
+    expect(calls[0].path).toBe("rpc/lineup");
+  });
+
+  it("adds an artist at the end, with the photo under a random name", async () => {
+    const { source, calls } = open((path, method) =>
+      method === "GET" ? { body: { display_order: 4 } } : path.startsWith("/storage") ? { body: { Key: "k" } } : { status: 201 }
+    );
+    await source.lineup.add({ ...draft, photo });
+    expect(steps(calls)).toEqual(["GET artists", UPLOAD, "POST artists"]);
+    expect(calls[2].body).toEqual({
+      name: "DJ Test", alias: "", style: "Rock", revealed: false, display_order: 5,
+      photo_path: expect.stringMatching(/^artists\/[0-9a-f-]{36}\.webp$/),
+    });
+  });
+
+  it("deletes the uploaded photo when the artist cannot be saved", async () => {
+    const { source, calls } = open((path, method) =>
+      method === "GET" ? { body: { display_order: 0 } }
+      : path.startsWith("/storage") ? { body: { Key: "k" } }
+      : { status: 403, body: { code: "42501", message: "row-level security" } }
+    );
+    await expect(source.lineup.add({ ...draft, photo })).rejects.toMatchObject({ code: "not_allowed" });
+    expect(steps(calls).at(-1)).toBe(ERASE);
+  });
+
+  it("keeps the photo unless told otherwise, and erases the one it replaces", async () => {
+    const reply = (path: string, method: string) =>
+      method === "GET" ? { body: { photo_path: "artists/old.webp" } }
+      : path.startsWith("/storage") ? { body: { Key: "k" } }
+      : { body: [{ id: "1" }] };
+    const same = open(reply);
+    await same.source.lineup.update("1", draft);
+    expect(steps(same.calls)).toEqual(["PATCH artists"]);
+    expect(same.calls[0].body).not.toHaveProperty("photo_path");
+
+    const other = open(reply);
+    await other.source.lineup.update("1", { ...draft, photo });
+    expect(steps(other.calls)).toEqual(["GET artists", UPLOAD, "PATCH artists", ERASE]);
+    expect(other.calls[3].body).toEqual({ prefixes: ["artists/old.webp"] });
+
+    const none = open(reply);
+    await none.source.lineup.update("1", { ...draft, photo: null });
+    expect(none.calls[1].body).toMatchObject({ photo_path: null });
+
+    const gone = open(reply);
+    await gone.source.lineup.remove("1");
+    expect(steps(gone.calls)).toEqual(["GET artists", "DELETE artists", ERASE]);
+  });
+
+  it("moves an artist by renumbering only what changed", async () => {
+    const { source, calls } = open((_, method) => ({
+      body: method === "GET"
+        ? [{ id: "a", display_order: 0 }, { id: "b", display_order: 1 }, { id: "c", display_order: 2 }]
+        : [{ id: "x" }],
+    }));
+    await source.lineup.move("c", -1);
+    expect(calls.slice(1).map((c) => [c.path.match(/id=eq\.(\w)/)![1], c.body])).toEqual([
+      ["c", { display_order: 1 }], ["b", { display_order: 2 }],
+    ]);
+  });
+});
+
+describe("supabase planning", () => {
+  it("reads whether it is shown, and the activities in order", async () => {
+    const { source, calls } = open((path) =>
+      path.startsWith("visibility")
+        ? { body: { visible: true } }
+        : { body: [{ id: "2", day: 1, time: "12h", name: "B" }, { id: "1", day: 0, time: "", name: "A" }] }
+    );
+    const { visible, activities } = await source.planning.get();
+    expect(visible).toBe(true);
+    expect(activities.map((a) => a.name)).toEqual(["A", "B"]);
+    expect(calls.map((c) => c.path).join()).toContain("day:day_index,time:time_label,name:activity");
+  });
+
+  it("writes the columns of the database, and notices a refusal", async () => {
+    const { source, calls } = open((_, method) => (method === "POST" ? { status: 201 } : { body: [] }));
+    await source.planning.add({ day: 1, time: " 18h ", name: " Yoga " });
+    expect(calls[0].body).toEqual({ day_index: 1, time_label: "18h", activity: "Yoga" });
+    await expect(source.planning.setVisible(true)).rejects.toMatchObject({ code: "not_allowed" });
   });
 });
 

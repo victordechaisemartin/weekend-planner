@@ -25,6 +25,8 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Supabase, Leaflet
   page, `ConfirmPanel.tsx` asks before a deletion, `useChanges.tsx` runs changes and reports them.
 - `lib/when.ts`: departure times are typed and shown on the clock of the event's time zone.
 - `lib/geocode.ts`: finds an address once, when it is saved. Never look one up to draw the map.
+- `lib/schedule.ts`: puts activities in order from hours as people write them ("18h", "1pm-4pm").
+- `lib/photo.ts`: shrinks a picture and drops its hidden details. Every picture goes through it.
 - `lib/map-services.ts`: who provides the map and the address search.
 - `proxy.ts`: applies `lib/routes.ts`. Security is in the database rules, not here.
 - `supabase/migrations/`: the database. Never edit a migration that has been released; add one.
@@ -33,8 +35,8 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3, Supabase, Leaflet
 ## Converting a page
 
 News (`app/announcements`, `app/admin/announcements`) is the model, the profile for forms, and the
-sleeping places (`app/sleeping`) for lists that guests fill in together. The other pages still query the
-old tables (`users`, `djs`, `tents`, `bp_duos`...) and are unreachable.
+sleeping places (`app/sleeping`) for lists that guests fill in together, the line-up (`app/admin/lineup`)
+for lists that admins edit. The other pages still query the old tables (`users`, `bp_duos`...) and are unreachable.
 
 1. Add the feature to `DataSource`, then to the demo and Supabase sources. The demo must refuse what
    the database refuses.

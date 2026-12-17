@@ -5,3 +5,20 @@
 body {
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Cards rise into place as they scroll into view, where the browser can do it. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
