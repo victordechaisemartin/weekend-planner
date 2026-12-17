@@ -1,13 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   byName,
+  cleanBike,
+  cleanCar,
   cleanMessage,
   cleanProfile,
   countReactions,
   DataError,
+  type BikeDraft,
+  type CarDraft,
   type DataErrorCode,
   type DataSource,
   type DrinkLevel,
+  type Place,
   type Subscribe,
 } from "../types";
 
@@ -28,15 +33,49 @@ type ProfileRow = {
   attendance: { moment: string }[];
 };
 type AttendeeRow = Pick<ProfileRow, "name" | "diets" | "attendance"> & { id: string };
-type CarRow = { seats: number; car_passengers: { guest_id: string }[] };
+type SeatsRow = { seats: number; car_passengers: { guest_id: string }[] };
+type PersonRow = { id: string; name: string };
+type CarRow = {
+  id: string;
+  seats: number;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  departs_at: string;
+  note: string | null;
+  stops: Place[];
+  driver: PersonRow;
+  car_passengers: { guests: PersonRow }[];
+};
+type BikeRow = {
+  id: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  departs_at: string | null;
+  bike_model: string | null;
+  note: string | null;
+  rider: PersonRow;
+};
 
 const DUPLICATE = "23505";
 const NOT_ALLOWED = "42501";
 const CHECK_FAILED = "23514";
+const NO_PARENT_ROW = "23503";
+const RAISED = "P0001";
+
+// Messages raised by the triggers in the migration
+const RULES: Record<string, DataErrorCode> = {
+  car_full: "car_full",
+  too_many_passengers: "too_many_passengers",
+  driver_cannot_join: "not_allowed",
+};
 
 function toDataError(error: { code?: string; message: string }): DataError {
   if (error.code === NOT_ALLOWED) return new DataError("not_allowed", error.message);
   if (error.code === CHECK_FAILED) return new DataError("invalid", error.message);
+  if (error.code === NO_PARENT_ROW) return new DataError("not_found", error.message);
+  if (error.code === RAISED) return new DataError(RULES[error.message] ?? "failed", error.message);
   return new DataError("failed", error.message);
 }
 
@@ -70,10 +109,61 @@ function requireOneRow(rows: unknown[] | null) {
   if (!rows?.length) throw new DataError("not_allowed", "Nothing was changed");
 }
 
+const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
+  seats,
+  address: from.address,
+  lat: from.lat,
+  lng: from.lng,
+  departs_at: departsAt,
+  note: note || null,
+  stops,
+});
+
+const bikeFields = ({ from, departsAt, model, note }: BikeDraft) => ({
+  address: from.address,
+  lat: from.lat,
+  lng: from.lng,
+  departs_at: departsAt,
+  bike_model: model || null,
+  note: note || null,
+});
+
 export function createSupabaseSource(client: SupabaseClient): DataSource {
   async function myId(): Promise<string | null> {
     const { data } = await client.auth.getSession();
     return data.session?.user.id ?? null;
+  }
+
+  async function requireMe(): Promise<string> {
+    const me = await myId();
+    if (!me) throw new DataError("not_allowed");
+    return me;
+  }
+
+  /** Tells a change that a rule forbids from one to a row that is gone. */
+  async function requireChanged(
+    rows: unknown[] | null,
+    table: "cars" | "bikes" | "car_passengers",
+    match: Record<string, string>
+  ) {
+    if (rows?.length) return;
+    const { count, error } = await client
+      .from(table)
+      .select("*", { count: "exact", head: true })
+      .match(match);
+    if (error) throw toDataError(error);
+    throw new DataError(count ? "not_allowed" : "not_found", "Nothing was changed");
+  }
+
+  async function updateRow(table: "cars" | "bikes", id: string, fields: object) {
+    const { data, error } = await client.from(table).update(fields).eq("id", id).select("id");
+    if (error) throw toDataError(error);
+    await requireChanged(data, table, { id });
+  }
+  async function removeRow(table: "cars" | "bikes", id: string) {
+    const { data, error } = await client.from(table).delete().eq("id", id).select("id");
+    if (error) throw toDataError(error);
+    await requireChanged(data, table, { id });
   }
 
   const listenTo =
@@ -279,6 +369,87 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       subscribe: listenTo("attendance", ["guests", "attendance"]),
     },
 
+    cars: {
+      async list() {
+        const { data, error } = await client
+          .from("cars")
+          .select(
+            "id, seats, address, lat, lng, departs_at, note, stops, " +
+              "driver:guests!driver_id(id, name), car_passengers(joined_at, guests(id, name))"
+          )
+          .order("departs_at")
+          .order("joined_at", { referencedTable: "car_passengers" })
+          .returns<CarRow[]>();
+        if (error) throw toDataError(error);
+        return data.map((row) => ({
+          id: row.id,
+          driver: row.driver,
+          seats: row.seats,
+          from: { address: row.address, lat: row.lat, lng: row.lng },
+          stops: row.stops,
+          departsAt: row.departs_at,
+          note: row.note ?? "",
+          passengers: row.car_passengers.map((p) => p.guests),
+        }));
+      },
+      async add(draft) {
+        const fields = carFields(cleanCar(draft));
+        const { error } = await client
+          .from("cars")
+          .insert({ driver_id: await requireMe(), ...fields });
+        if (error) throw toDataError(error);
+      },
+      update: async (id, draft) => updateRow("cars", id, carFields(cleanCar(draft))),
+      remove: (id) => removeRow("cars", id),
+      async join(id) {
+        const { error } = await client
+          .from("car_passengers")
+          .insert({ car_id: id, guest_id: await requireMe() });
+        // Already inside, from another tab or a double tap: nothing to do.
+        if (error && error.code !== DUPLICATE) throw toDataError(error);
+      },
+      async leave(id, guestId) {
+        const seat = { car_id: id, guest_id: guestId };
+        const { data, error } = await client
+          .from("car_passengers")
+          .delete()
+          .match(seat)
+          .select("guest_id");
+        if (error) throw toDataError(error);
+        await requireChanged(data, "car_passengers", seat);
+      },
+      subscribe: listenTo("cars", ["cars", "car_passengers", "guests"]),
+    },
+
+    bikes: {
+      async list() {
+        const { data, error } = await client
+          .from("bikes")
+          .select("id, address, lat, lng, departs_at, bike_model, note, rider:guests(id, name)")
+          .order("created_at")
+          .returns<BikeRow[]>();
+        if (error) throw toDataError(error);
+        return data.map((row) => ({
+          id: row.id,
+          rider: row.rider,
+          from: row.address ? { address: row.address, lat: row.lat, lng: row.lng } : null,
+          departsAt: row.departs_at,
+          model: row.bike_model ?? "",
+          note: row.note ?? "",
+        }));
+      },
+      async add(draft) {
+        const fields = bikeFields(cleanBike(draft));
+        const { error } = await client
+          .from("bikes")
+          .insert({ rider_id: await requireMe(), ...fields });
+        if (error) throw toDataError(error);
+      },
+      update: async (id, draft) => updateRow("bikes", id, bikeFields(cleanBike(draft))),
+      remove: (id) => removeRow("bikes", id),
+      subscribe: listenTo("bikes", ["bikes", "guests"]),
+    },
+
     news: {
       async list() {
         const [me, { data, error }] = await Promise.all([
@@ -306,7 +477,7 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       async counts() {
         const [guests, cars] = await Promise.all([
           client.from("guests").select("id", { count: "exact", head: true }),
-          client.from("cars").select("seats, car_passengers(guest_id)").returns<CarRow[]>(),
+          client.from("cars").select("seats, car_passengers(guest_id)").returns<SeatsRow[]>(),
         ]);
         if (guests.error) throw toDataError(guests.error);
         if (cars.error) throw toDataError(cars.error);

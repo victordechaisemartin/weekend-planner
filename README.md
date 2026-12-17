@@ -3,8 +3,8 @@
 A template app to organise a weekend with friends: news, planning, line-up, carpooling, sleeping
 places, maps, scores, a tournament and bingo. Made for phones first.
 
-> **Work in progress.** News, profile and attendance are ready. The other pages are greyed out until
-> they are connected to the new database. Real mode has not been tried on a Supabase project yet. See [Status](#status).
+> **Work in progress.** News, profile, attendance, cars, bikes and the travel map are ready. The other
+> pages are greyed out until they are connected to the new database. See [Status](#status).
 
 ## Try the demo
 
@@ -40,14 +40,15 @@ this repository is public.
 For a real weekend, with guests who each have an account:
 
 1. Create a project on [Supabase](https://supabase.com).
-2. In its SQL Editor, run `supabase/migrations/0001_initial.sql`, then choose your invite code (at least
-   10 characters):
+2. In its SQL Editor, run each file of `supabase/migrations/` once, in order: `0001`, then `0002`. Then
+   choose your invite code (at least 10 characters):
    ```sql
    select private.set_invite_code('choose-a-long-code');
    ```
-3. In the Authentication settings, for the Email provider, turn off "Confirm email". Supabase's own mail service only writes to the members of your project, so your guests would never get the message. The
+3. In Authentication → Sign In / Providers, turn off "Confirm email". Supabase's own mail service only writes to the members of your project, so your guests would never get the message. The
    invite code is what keeps strangers out.
-4. Copy `.env.example` to `.env.local`, fill in the two values and restart the app.
+4. Copy `.env.example` to `.env.local` and fill in the two values, both in Project Settings: the URL is
+   under Data API and the key under API Keys. Then restart the app.
 5. Create your account in the app and enter the invite code. Then make yourself an admin, in the SQL
    Editor:
    ```sql
@@ -57,6 +58,15 @@ For a real weekend, with guests who each have an account:
 
 "Forgot your password?" needs an email service of your own, set up in Supabase under SMTP. Also add
 `{{ .Token }}` to the "Magic Link" email template, because the app asks for the code and not for the link.
+
+When a later version adds a file to `supabase/migrations/`, run that file only.
+
+## Maps and addresses
+
+The map and the address search are free services of [OpenStreetMap](https://www.openstreetmap.org), and
+need no key. An address is looked up once, when someone saves it, and all the guests can see it: the
+form suggests a station or a square rather than a home address. These services are meant for light use,
+so a large or commercial event should choose another provider in `lib/map-services.ts`.
 
 ## Checks
 
@@ -75,8 +85,8 @@ on every push, and also tests the database access rules.
 - [x] Demo mode, without a database
 - [x] News, in French and English
 - [x] Sign-up with an invite code, profile and attendance
-- [ ] First test on a real Supabase project
-- [ ] Cars, bikes and travel map
+- [x] First sign-up on a real Supabase project
+- [x] Cars, bikes and travel map
 - [ ] Sleeping places
 - [ ] Planning and line-up
 - [ ] Scores, tournament and bingo

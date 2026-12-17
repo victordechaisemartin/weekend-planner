@@ -87,6 +87,86 @@ describe("supabase news", () => {
   });
 });
 
+describe("supabase cars", () => {
+  const row = {
+    id: "1", seats: 2, address: "Lyon", lat: 45.7, lng: 4.8, departs_at: "2027-06-18T08:00:00+00:00",
+    note: null, stops: [{ address: "Nevers", lat: null, lng: null }],
+    driver: { id: "a", name: "Alix" }, car_passengers: [{ guests: { id: "b", name: "Bea" } }],
+  };
+  const draft = {
+    seats: 2, from: { address: " Lyon ", lat: 45.7, lng: 4.8 }, stops: [],
+    departsAt: "2027-06-18T10:00:00+02:00", note: "",
+  };
+
+  it("reads cars with their driver and passengers", async () => {
+    const { source, calls } = open(() => ({ body: [row] }));
+    expect(await source.cars.list()).toEqual([{
+      id: "1", seats: 2, from: { address: "Lyon", lat: 45.7, lng: 4.8 }, stops: row.stops, note: "",
+      departsAt: row.departs_at, driver: row.driver, passengers: [{ id: "b", name: "Bea" }],
+    }]);
+    expect(calls[0].path).toContain("driver:guests!driver_id(id,name)");
+    expect(calls[0].path).toContain("car_passengers.order=joined_at.asc");
+  });
+
+  it("adds a car for the signed-in guest, with the columns of the database", async () => {
+    const { source, calls } = open(() => ({ status: 201 }));
+    await source.cars.add(draft);
+    expect(calls[0].body).toEqual({
+      driver_id: "me", seats: 2, address: "Lyon", lat: 45.7, lng: 4.8,
+      departs_at: "2027-06-18T08:00:00.000Z", note: null, stops: [],
+    });
+  });
+
+  it("never changes who drives", async () => {
+    const { source, calls } = open(() => ({ body: [{ id: "1" }] }));
+    await source.cars.update("1", draft);
+    expect(calls[0]).toMatchObject({ method: "PATCH" });
+    expect(calls[0].body).not.toHaveProperty("driver_id");
+  });
+
+  it.each([
+    ["P0001", "car_full", "car_full"],
+    ["P0001", "driver_cannot_join", "not_allowed"],
+    ["P0001", "something else", "failed"],
+    ["23503", "no such car", "not_found"],
+  ])("explains why someone cannot get in: %s %s", async (code, message, expected) => {
+    const { source } = open(() => ({ status: 400, body: { code, message } }));
+    await expect(source.cars.join("1")).rejects.toMatchObject({ code: expected });
+  });
+
+  it("tells a forbidden change from a car that is gone", async () => {
+    const left = (range: string) =>
+      open((_, method) => (method === "HEAD" ? { headers: { "content-range": range } } : { body: [] })).source;
+    await expect(left("*/1").cars.remove("1")).rejects.toMatchObject({ code: "not_allowed" });
+    await expect(left("*/0").cars.update("1", draft)).rejects.toMatchObject({ code: "not_found" });
+    await expect(left("*/0").cars.leave("1", "b")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("frees one seat in one car", async () => {
+    const { source, calls } = open(() => ({ body: [{ guest_id: "b" }] }));
+    await source.cars.leave("1", "b");
+    expect(calls[0].path).toContain("car_id=eq.1");
+    expect(calls[0].path).toContain("guest_id=eq.b");
+  });
+});
+
+describe("supabase bikes", () => {
+  it("reads and adds them", async () => {
+    const { source, calls } = open((_, method) =>
+      method === "POST"
+        ? { status: 201 }
+        : { body: [{ id: "1", address: null, lat: null, lng: null, departs_at: null, bike_model: null, note: "Hi", rider: { id: "b", name: "Bea" } }] }
+    );
+    expect(await source.bikes.list()).toEqual([
+      { id: "1", rider: { id: "b", name: "Bea" }, from: null, departsAt: null, model: "", note: "Hi" },
+    ]);
+    await source.bikes.add({ from: { address: "Lyon", lat: null, lng: null }, departsAt: null, model: "Tandem", note: "" });
+    expect(calls[1].body).toEqual({
+      rider_id: "me", address: "Lyon", lat: null, lng: null, departs_at: null, bike_model: "Tandem", note: null,
+    });
+  });
+});
+
 describe("supabase session", () => {
   it("tells signed out, not joined, guest and admin apart", async () => {
     expect(await open(() => ({}), null).source.session.get()).toEqual({ status: "signed-out" });

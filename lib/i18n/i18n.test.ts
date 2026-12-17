@@ -23,15 +23,24 @@ describe("languages", () => {
   });
 });
 
+describe("French", () => {
+  it("names cars properly", () => {
+    expect(["Emma", "Hugo", "Élise", "Basile", "Yvan"].map(fr.travel.carOf)).toEqual([
+      "Voiture d'Emma", "Voiture d'Hugo", "Voiture d'Élise", "Voiture de Basile", "Voiture de Yvan",
+    ]);
+  });
+});
+
 describe("example weekend", () => {
   it.each(["fr", "en"] as const)("only refers to people and things that exist (%s)", (language) => {
-    const w = exampleWeekend(new Date(), language, ["a", "b", "c"]);
+    const w = exampleWeekend(new Date(), language, ["a", "b", "c"], "2027-06-18T19:00:00+02:00");
     const guests = new Set(w.guests.map((g) => g.id));
     const used = [
       ...w.adminIds,
       ...w.reactions.map((r) => r.guestId),
       ...w.cars.map((c) => c.driverId),
       ...w.carPassengers.map((p) => p.guestId),
+      ...w.bikes.map((b) => b.riderId),
       ...w.attendance.map((a) => a.guestId),
     ];
     expect(guests.size).toBe(12);

@@ -21,6 +21,18 @@ export function explain(error: unknown): string {
   return t.errors[error instanceof DataError ? error.code : "failed"];
 }
 
+/** "ven. 18 juin à 10:00", on the event's clock: the hour that the driver typed */
+export function departure(iso: string): string {
+  return new Date(iso).toLocaleString(locale, {
+    timeZone: weekend.timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** "16 déc., 14:30", on the visitor's own clock */
 export function shortDateTime(iso: string): string {
   return new Date(iso).toLocaleDateString(locale, {

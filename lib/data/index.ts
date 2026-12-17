@@ -1,6 +1,7 @@
 import { mode } from "@/lib/env";
 import { momentKey } from "@/lib/moments";
 import { supabase } from "@/lib/supabase";
+import { demoStart } from "@/lib/weekend";
 import { weekend } from "@/weekend.config";
 import { createDemoSource, STORAGE_KEY, type DemoControls } from "./demo/source";
 import { createSupabaseSource } from "./supabase/source";
@@ -19,6 +20,7 @@ function startDemo() {
     storage: browserStorage(),
     language: weekend.language,
     moments: weekend.moments.map(momentKey),
+    startsAt: demoStart(weekend, new Date()),
   });
   if (typeof window !== "undefined") {
     // Keeps two open tabs in step.

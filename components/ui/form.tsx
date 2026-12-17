@@ -1,6 +1,11 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from "react";
 import { cn } from "@/lib/utils";
 
 // Form pieces shared by the account and profile pages. The choices are real
@@ -9,6 +14,12 @@ import { cn } from "@/lib/utils";
 
 const labelCls = "block text-[11px] font-extrabold uppercase tracking-[0.12em] text-charcoal/70 mb-2";
 const hintCls = "normal-case font-medium tracking-normal text-charcoal/60";
+// 16px keeps iPhones from zooming in on the field
+const fieldCls = cn(
+  "w-full bg-gray-50 border border-charcoal/15 rounded-2xl px-4 py-3 text-[16px] text-charcoal",
+  "placeholder:text-charcoal/40 outline-none transition-colors",
+  "focus:border-pink focus:bg-white focus:ring-2 focus:ring-pink/40"
+);
 const focusCls =
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal/60 has-[:focus-visible]:ring-offset-1";
 
@@ -29,13 +40,7 @@ export function TextField({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        // 16px keeps iPhones from zooming in on the field
-        className={cn(
-          "w-full bg-gray-50 border border-charcoal/15 rounded-2xl px-4 py-3 text-[16px] text-charcoal",
-          "placeholder:text-charcoal/40 outline-none transition-colors",
-          "focus:border-pink focus:bg-white focus:ring-2 focus:ring-pink/40",
-          className
-        )}
+        className={cn(fieldCls, className)}
         {...input}
       />
       {error && (
@@ -43,6 +48,96 @@ export function TextField({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Several lines, with a count of the characters left to use */
+export function TextArea({
+  label,
+  hint,
+  value,
+  maxLength,
+  ...textarea
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  maxLength: number;
+} & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className={labelCls}>
+        {label} {hint && <span className={hintCls}>({hint})</span>}
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        value={value}
+        maxLength={maxLength}
+        className={cn(fieldCls, "resize-none")}
+        {...textarea}
+      />
+      <p className="mt-1 text-right text-xs text-charcoal/60" aria-hidden>
+        {value.length} / {maxLength}
+      </p>
+    </div>
+  );
+}
+
+export function Stepper({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  fewer,
+  more,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: number;
+  min: number;
+  max: number;
+  /** What the − and + buttons do, for screen readers */
+  fewer: string;
+  more: string;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  const button =
+    "h-11 w-11 rounded-full border border-charcoal/20 bg-white text-xl font-bold text-charcoal disabled:opacity-30";
+  return (
+    <div role="group" aria-labelledby={id}>
+      <p id={id} className={labelCls}>
+        {label}
+      </p>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label={fewer}
+          disabled={value <= min}
+          onClick={() => onChange(value - 1)}
+          className={button}
+        >
+          −
+        </button>
+        <output className="w-8 text-center text-xl font-bold tabular-nums text-charcoal">
+          {value}
+        </output>
+        <button
+          type="button"
+          aria-label={more}
+          disabled={value >= max}
+          onClick={() => onChange(value + 1)}
+          className={button}
+        >
+          +
+        </button>
+        {hint && <p className="flex-1 text-xs leading-snug text-charcoal/70">{hint}</p>}
+      </div>
     </div>
   );
 }

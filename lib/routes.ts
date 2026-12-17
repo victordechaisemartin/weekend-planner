@@ -6,7 +6,14 @@ export const HOME = "/announcements";
  * Pages that go through the data layer. The others still expect the old
  * database, so nobody is sent to them. Add a page here once it is converted.
  */
-const READY_PAGES = ["/announcements", "/profile", "/admin/announcements", "/admin/presence"];
+const READY_PAGES = [
+  "/announcements",
+  "/cars",
+  "/map",
+  "/profile",
+  "/admin/announcements",
+  "/admin/presence",
+];
 
 /** Where someone with an account enters the invite code. The demo has no accounts. */
 export const JOIN = "/join";

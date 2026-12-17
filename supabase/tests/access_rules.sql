@@ -139,6 +139,31 @@ select t.rows('admin can edit any car', 1, $$update public.cars set seats = 2$$)
 select t.rows('admin takes the new seat', 1, $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', auth.uid())$$);
 select t.fails('seats cannot drop below passengers', 'too_many_passengers', $$update public.cars set seats = 1$$);
 select t.rows('admin can remove a passenger', 1, $$delete from public.car_passengers where guest_id <> auth.uid()$$);
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.rows('a guest cannot remove a passenger', 0, 'delete from public.car_passengers');
+select t.fails('a guest cannot seat someone else', 'row-level security', $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000d')$$);
+select t.fails('a guest cannot add a car for someone else', 'row-level security', $$insert into public.cars (driver_id, seats, address, departs_at) values ('00000000-0000-0000-0000-00000000000b', 3, 'Paris', now())$$);
+select t.rows('a guest cannot delete a car', 0, 'delete from public.cars');
+select t.fails('nobody can join a car that is gone', 'foreign key', $$insert into public.car_passengers (car_id, guest_id) values ('40000000-0000-0000-0000-00000000ffff', auth.uid())$$);
+select t.act_as('00000000-0000-0000-0000-00000000000b');
+select t.fails('a driver cannot hand their car to someone else', 'row-level security', $$update public.cars set driver_id = '00000000-0000-0000-0000-00000000000c'$$);
+select t.rows('the driver can remove a passenger', 1, 'delete from public.car_passengers');
+
+-- ---------- bikes ----------
+select t.rows('guest adds a bike', 1, $$insert into public.bikes (rider_id, address) values (auth.uid(), 'Vierzon')$$);
+select t.rows('rider edits their bike', 1, $$update public.bikes set bike_model = 'Tandem'$$);
+select t.act_as('00000000-0000-0000-0000-00000000000c');
+select t.rows('guests see the bikes', 1, 'select * from public.bikes');
+select t.rows('a guest cannot edit a bike', 0, $$update public.bikes set note = 'mine'$$);
+select t.rows('a guest cannot delete a bike', 0, 'delete from public.bikes');
+select t.fails('a guest cannot add a bike for someone else', 'row-level security', $$insert into public.bikes (rider_id) values ('00000000-0000-0000-0000-00000000000b')$$);
+select t.act_as('00000000-0000-0000-0000-00000000000a');
+select t.rows('admin can delete a bike', 1, 'delete from public.bikes');
+
+-- ---------- live updates ----------
+reset role;
+select t.rows('changes to journeys reach every screen', 3, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('cars', 'car_passengers', 'bikes')$$);
+select t.rows('hidden artists are never broadcast', 0, $$select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'artists'$$);
 
 -- ---------- sleeping ----------
 select t.act_as('00000000-0000-0000-0000-00000000000b');

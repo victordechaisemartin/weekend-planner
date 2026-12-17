@@ -1,0 +1,43 @@
+/* Leaflet draws its own elements, so they cannot take Tailwind classes. */
+
+/* A quieter background lets the journeys stand out. */
+.travel-map .leaflet-tile-pane {
+  filter: grayscale(0.75) brightness(1.06) opacity(0.75);
+}
+.travel-map.leaflet-container {
+  background: #f3ece4;
+  font: inherit;
+}
+.travel-map .leaflet-popup-content-wrapper {
+  border-radius: 20px;
+  background: #fff8f0;
+}
+.travel-map .leaflet-popup-tip {
+  background: #fff8f0;
+}
+.travel-map .leaflet-popup-content {
+  margin: 16px 18px;
+}
+.travel-map .leaflet-tooltip {
+  border: 1px solid rgba(45, 45, 45, 0.2);
+  border-radius: 100px;
+  padding: 1px 8px;
+  color: #2d2d2d;
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Names above markers stay narrower than the space between two markers. */
+.travel-map .leaflet-tooltip.name {
+  max-width: 58px;
+  padding: 1px 6px;
+}
+.travel-map .leaflet-tooltip::before {
+  display: none;
+}
+.travel-map .leaflet-marker-icon:focus-visible {
+  outline: 3px solid #2d2d2d;
+  border-radius: 100px;
+}

@@ -1,5 +1,5 @@
 import type { Language } from "@/lib/weekend";
-import type { DrinkLevel, ReactionEmoji } from "@/lib/data/types";
+import type { BikeDraft, CarDraft, DrinkLevel, ReactionEmoji } from "@/lib/data/types";
 import type { DietKey } from "@/lib/diets";
 
 // The fictional weekend behind the demo. Everyone here is invented, and cars
@@ -19,8 +19,10 @@ export type DemoState = {
   adminIds: string[];
   announcements: { id: string; message: string; pinned: boolean; createdAt: string }[];
   reactions: { announcementId: string; guestId: string; emoji: ReactionEmoji }[];
-  cars: { id: string; driverId: string; seats: number }[];
+  cars: ({ id: string; driverId: string } & CarDraft)[];
+  /** In the order they joined */
   carPassengers: { carId: string; guestId: string }[];
+  bikes: ({ id: string; riderId: string } & BikeDraft)[];
 };
 
 /** The two people a demo visitor can be. */
@@ -71,22 +73,41 @@ function momentsOf(there: Person["there"], moments: string[]): string[] {
 const idOf = (name: string) =>
   name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-const MESSAGES: Record<Language, { welcome: string; seats: string; planning: string }> = {
+const place = (address: string, lat: number, lng: number) => ({ address, lat, lng });
+
+const MESSAGES: Record<
+  Language,
+  Record<"welcome" | "seats" | "planning" | "emmaNote" | "hugoNote" | "bikeNote" | "bikeModel", string>
+> = {
   fr: {
     welcome:
       "BIENVENUE À TOUS\n\nOn a hâte de vous voir ! À mettre dans le sac :\n🎒 Un duvet et un oreiller\n🔦 Une lampe de poche\n🌼 Votre plus belle tenue fleurie\n\nArrivée possible dès 17h.",
     seats: "Il reste des places dans la voiture d'Emma, au départ de la gare de Nantes. Faites-lui signe !",
     planning: "Le planning est presque prêt. Une idée d'activité ? Dites-le à Alix.",
+    emmaNote: "Grand coffre : je peux prendre une tente en plus.",
+    hugoNote: "Je conduis doucement et je chante fort.",
+    bikeNote: "Balade tranquille le long du canal, qui vient avec moi ?",
+    bikeModel: "Vélo pliant",
   },
   en: {
     welcome:
       "WELCOME EVERYONE\n\nWe can't wait to see you! Things to pack:\n🎒 A sleeping bag and a pillow\n🔦 A torch\n🌼 Your best floral outfit\n\nYou can arrive from 5 pm.",
     seats: "There are seats left in Emma's car, leaving from Nantes station. Give her a shout!",
     planning: "The schedule is almost ready. Got an idea for an activity? Tell Alix.",
+    emmaNote: "Big boot: I can take an extra tent.",
+    hugoNote: "I drive slowly and sing loudly.",
+    bikeNote: "An easy ride along the canal, who is coming with me?",
+    bikeModel: "Folding bike",
   },
 };
 
-export function exampleWeekend(now: Date, language: Language, moments: string[]): DemoState {
+export function exampleWeekend(
+  now: Date,
+  language: Language,
+  moments: string[],
+  startsAt: string
+): DemoState {
+  const beforeStart = (h: number) => new Date(Date.parse(startsAt) - h * 3_600_000).toISOString();
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
   const text = MESSAGES[language];
   return {
@@ -111,9 +132,21 @@ export function exampleWeekend(now: Date, language: Language, moments: string[])
       { announcementId: "seats", guestId: "farid", emoji: "❤️" },
     ],
     cars: [
-      { id: "car-chloe", driverId: "chloe", seats: 3 },
-      { id: "car-emma", driverId: "emma", seats: 4 },
-      { id: "car-hugo", driverId: "hugo", seats: 2 },
+      {
+        id: "car-chloe", driverId: "chloe", seats: 3, departsAt: beforeStart(5), note: "",
+        from: place("Gare de Lyon, Paris", 48.8443, 2.3743),
+        stops: [place("Gare d'Orléans", 47.9079, 1.9047)],
+      },
+      {
+        id: "car-emma", driverId: "emma", seats: 4, departsAt: beforeStart(8), note: text.emmaNote,
+        from: place("Gare de Nantes", 47.2172, -1.5417),
+        stops: [place("Gare d'Angers Saint-Laud", 47.4645, -0.5567), place("Gare de Tours", 47.3898, 0.6936)],
+      },
+      {
+        id: "car-hugo", driverId: "hugo", seats: 2, departsAt: beforeStart(6), note: text.hugoNote,
+        from: place("Gare de Lyon-Part-Dieu", 45.7606, 4.8597),
+        stops: [],
+      },
     ],
     carPassengers: [
       { carId: "car-chloe", guestId: "alix" },
@@ -121,6 +154,13 @@ export function exampleWeekend(now: Date, language: Language, moments: string[])
       { carId: "car-chloe", guestId: "gaelle" },
       { carId: "car-emma", guestId: "farid" },
       { carId: "car-hugo", guestId: "ines" },
+    ],
+    bikes: [
+      {
+        id: "bike-jules", riderId: "jules", departsAt: beforeStart(10),
+        from: place("Gare de Montluçon", 46.337, 2.6),
+        model: text.bikeModel, note: text.bikeNote,
+      },
     ],
   };
 }

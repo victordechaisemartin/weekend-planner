@@ -2,6 +2,8 @@ import type { Language } from "@/lib/weekend";
 import { DEMO_ADMIN, DEMO_GUEST, exampleWeekend, type DemoState } from "@/lib/example/weekend";
 import {
   byName,
+  cleanBike,
+  cleanCar,
   cleanMessage,
   cleanProfile,
   countReactions,
@@ -12,11 +14,11 @@ import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 2;
+const VERSION = 3;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
-type Saved = { version: number; persona: Persona; weekend: DemoState };
+type Saved = { version: number; startsAt: string; persona: Persona; weekend: DemoState };
 
 export type DemoControls = {
   getPersona: () => Persona;
@@ -25,24 +27,35 @@ export type DemoControls = {
   subscribe: (onChange: () => void) => () => void;
 };
 
-const isSaved = (value: unknown): value is Saved =>
-  typeof value === "object" && value !== null && (value as Saved).version === VERSION;
-
 /** Plays the part of the database, with the same rules as the migration. */
 export function createDemoSource(options: {
   storage: KeyValueStorage | null;
   language: Language;
   /** Keys of the moments in the settings file */
   moments: string[];
+  /** When the event starts. The example travels with it. */
+  startsAt: string;
   now?: () => Date;
 }): { source: DataSource; controls: DemoControls; refresh: () => void } {
   const now = options.now ?? (() => new Date());
+  const { startsAt } = options;
+
+  // The demo moves a past event forward. The departures saved in the browser
+  // would then be in the past, so the example starts again.
+  const isSaved = (value: unknown): value is Saved => {
+    const saved = value as Saved | null;
+    return (
+      typeof saved === "object" && saved?.version === VERSION && saved.startsAt === startsAt
+    );
+  };
+
   const store = createStore<Saved>(
     STORAGE_KEY,
     () => ({
       version: VERSION,
+      startsAt,
       persona: "guest",
-      weekend: exampleWeekend(now(), options.language, options.moments),
+      weekend: exampleWeekend(now(), options.language, options.moments, startsAt),
     }),
     isSaved,
     options.storage
@@ -60,6 +73,17 @@ export function createDemoSource(options: {
   function requireAnnouncement(id: string) {
     if (!weekend().announcements.some((a) => a.id === id)) throw new DataError("not_found");
   }
+
+  /** Your own car or bike, or any of them for an admin */
+  function requireMine<T extends { id: string }>(list: T[], id: string, owner: (item: T) => string) {
+    const item = list.find((i) => i.id === id);
+    if (!item) throw new DataError("not_found");
+    if (owner(item) !== me()) requireAdmin();
+  }
+  const person = (id: string) => ({
+    id,
+    name: weekend().guests.find((g) => g.id === id)?.name ?? "",
+  });
 
   const momentsOf = (guestId: string) =>
     weekend()
@@ -107,6 +131,78 @@ export function createDemoSource(options: {
         return weekend()
           .guests.map(({ id, name, diets }) => ({ id, name, diets, moments: momentsOf(id) }))
           .sort(byName);
+      },
+      subscribe: store.subscribe,
+    },
+
+    cars: {
+      async list() {
+        const { cars, carPassengers } = weekend();
+        return cars
+          .map(({ driverId, ...car }) => ({
+            ...car,
+            driver: person(driverId),
+            passengers: carPassengers
+              .filter((p) => p.carId === car.id)
+              .map((p) => person(p.guestId)),
+          }))
+          .sort((a, b) => a.departsAt.localeCompare(b.departsAt));
+      },
+      async add(draft) {
+        const car = { id: crypto.randomUUID(), driverId: me(), ...cleanCar(draft) };
+        change({ cars: [...weekend().cars, car] });
+      },
+      async update(id, draft) {
+        requireMine(weekend().cars, id, (c) => c.driverId);
+        const fields = cleanCar(draft);
+        if (weekend().carPassengers.filter((p) => p.carId === id).length > fields.seats) {
+          throw new DataError("too_many_passengers");
+        }
+        change({ cars: weekend().cars.map((c) => (c.id === id ? { ...c, ...fields } : c)) });
+      },
+      async remove(id) {
+        requireMine(weekend().cars, id, (c) => c.driverId);
+        change({
+          cars: weekend().cars.filter((c) => c.id !== id),
+          carPassengers: weekend().carPassengers.filter((p) => p.carId !== id),
+        });
+      },
+      async join(id) {
+        const car = weekend().cars.find((c) => c.id === id);
+        if (!car) throw new DataError("not_found");
+        if (car.driverId === me()) throw new DataError("not_allowed");
+        const inside = weekend().carPassengers.filter((p) => p.carId === id);
+        if (inside.some((p) => p.guestId === me())) return;
+        if (inside.length >= car.seats) throw new DataError("car_full");
+        change({ carPassengers: [...weekend().carPassengers, { carId: id, guestId: me() }] });
+      },
+      async leave(id, guestId) {
+        if (guestId !== me()) requireMine(weekend().cars, id, (c) => c.driverId);
+        const others = weekend().carPassengers.filter(
+          (p) => !(p.carId === id && p.guestId === guestId)
+        );
+        if (others.length === weekend().carPassengers.length) throw new DataError("not_found");
+        change({ carPassengers: others });
+      },
+      subscribe: store.subscribe,
+    },
+
+    bikes: {
+      async list() {
+        return weekend().bikes.map(({ riderId, ...bike }) => ({ ...bike, rider: person(riderId) }));
+      },
+      async add(draft) {
+        const bike = { id: crypto.randomUUID(), riderId: me(), ...cleanBike(draft) };
+        change({ bikes: [...weekend().bikes, bike] });
+      },
+      async update(id, draft) {
+        requireMine(weekend().bikes, id, (b) => b.riderId);
+        const fields = cleanBike(draft);
+        change({ bikes: weekend().bikes.map((b) => (b.id === id ? { ...b, ...fields } : b)) });
+      },
+      async remove(id) {
+        requireMine(weekend().bikes, id, (b) => b.riderId);
+        change({ bikes: weekend().bikes.filter((b) => b.id !== id) });
       },
       subscribe: store.subscribe,
     },

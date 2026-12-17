@@ -1,97 +1,116 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import LoadFailed from "@/components/ui/LoadFailed";
 import PageHeader from "@/components/ui/PageHeader";
-import SiteMap from "@/components/features/map/SiteMap";
-import { SITE_MAP_IMAGE } from "@/lib/example/site-map";
-import { slug } from "@/lib/weekend";
-import { weekend } from "@/weekend.config";
+import { useToast } from "@/components/ui/Toast";
+import { data } from "@/lib/data";
+import { useLive, useSession } from "@/lib/data/hooks";
+import { explain, t } from "@/lib/i18n";
+import { planJourneys } from "@/lib/travel-map";
 
-// ── dynamic imports (Leaflet requires ssr:false) ──────────────
+const Waiting = () => <div className="h-full animate-pulse bg-pink/20" aria-hidden />;
+const TravelMap = dynamic(() => import("@/components/features/map/TravelMap"), {
+  ssr: false,
+  loading: Waiting,
+});
 
-const MapClient = dynamic(
-  () => import("@/components/features/map/MapClient"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex-1 flex items-center justify-center">
-        <span className="animate-pulse text-4xl">🌸</span>
-      </div>
-    ),
-  }
-);
-
-// ── page ──────────────────────────────────────────────────────
-
-type Tab = "travel" | "festival";
+const tab = "flex-1 rounded-full py-2.5 text-center text-sm font-semibold";
 
 export default function MapPage() {
-  const [tab, setTab] = useState<Tab>("travel");
+  const { session } = useSession();
+  const me = session?.status === "ready" ? session.guest.id : null;
+  const cars = useLive(data.cars.list, data.cars.subscribe);
+  const bikes = useLive(data.bikes.list, data.bikes.subscribe);
+  const { toast, show } = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const plan = useMemo(
+    () => (cars.value && bikes.value ? planJourneys(cars.value, bikes.value) : null),
+    [cars.value, bikes.value]
+  );
+
+  async function join(carId: string) {
+    setBusy(true);
+    try {
+      await data.cars.join(carId);
+      show(t.travel.joined);
+    } catch (error) {
+      show(explain(error));
+    } finally {
+      await cars.reload();
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="flex flex-col bg-cream" style={{ height: "100dvh" }}>
-      <div className="shrink-0">
-        <PageHeader
-          title="Map 🗺️"
-          subtitle="See where everyone's coming from"
-          className="pb-3"
-        />
+    <div className="bg-cream">
+      <PageHeader title={t.map.title} subtitle={t.map.subtitle} className="pb-3 pt-6" />
 
-        {/* ── Tab switcher ── */}
-        <div className="flex gap-2 px-4 pb-3">
-          <button
-            onClick={() => setTab("travel")}
-            className={`flex-1 py-2.5 rounded-full text-sm font-semibold transition-all duration-150 ${
-              tab === "travel"
-                ? "bg-pink text-white shadow-[0_4px_14px_0_rgba(244,167,185,0.45)]"
-                : "border border-pink text-pink bg-transparent hover:bg-pink/10"
-            }`}
-          >
-            🚗 Travel Map
-          </button>
-          <button
-            onClick={() => setTab("festival")}
-            className={`flex-1 py-2.5 rounded-full text-sm font-semibold transition-all duration-150 ${
-              tab === "festival"
-                ? "bg-pink text-white shadow-[0_4px_14px_0_rgba(244,167,185,0.45)]"
-                : "border border-pink text-pink bg-transparent hover:bg-pink/10"
-            }`}
-          >
-            🌸 Festival Map
-          </button>
+      <div className="space-y-4 px-4 pb-8">
+        {/* The map of the venue takes the second place once it is converted. */}
+        <div className="flex gap-2">
+          <span aria-current="true" className={`${tab} bg-pink text-charcoal`}>
+            🚗 {t.map.travel}
+          </span>
+          <span title={t.common.comingSoon} className={`${tab} border border-charcoal/15 text-charcoal/30`}>
+            🌸 {t.map.site}
+            <span className="sr-only"> ({t.common.comingSoon})</span>
+          </span>
         </div>
-      </div>
 
-      {/* ── Map area ── */}
-      {tab === "travel" ? (
-        <div className="flex-1 px-4 pb-20 min-h-0">
-          <div className="h-full rounded-3xl overflow-hidden shadow-[0_2px_20px_0_rgba(45,45,45,0.1)]">
-            <MapClient />
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1 min-h-0 flex flex-col">
-          <div className="flex-1 overflow-hidden min-h-0">
-            <SiteMap />
-          </div>
-
-          {/* Download button */}
-          <div className="text-center shrink-0 py-2 pb-20">
-            <button
-              onClick={() => {
-                const a = document.createElement("a");
-                a.href = SITE_MAP_IMAGE;
-                a.download = `${slug(weekend.name)}-map.svg`;
-                a.click();
+        {/* "isolate" keeps Leaflet's layers below the navigation bar. */}
+        <section
+          aria-label={t.map.label}
+          className="relative isolate h-[calc(100dvh-22rem)] min-h-[22rem] overflow-hidden rounded-3xl bg-white shadow-sm"
+        >
+          {plan ? (
+            <TravelMap journeys={plan.journeys} me={me} busy={busy} onJoin={join} />
+          ) : cars.failed || bikes.failed ? (
+            <LoadFailed
+              onRetry={() => {
+                void cars.reload();
+                void bikes.reload();
               }}
-              className="text-xs text-charcoal/40 underline underline-offset-2"
-            >
-              📥 Télécharger la carte
-            </button>
-          </div>
-        </div>
-      )}
+            />
+          ) : (
+            <Waiting />
+          )}
+        </section>
+
+        {plan && plan.journeys.length === 0 && plan.missing.length === 0 && (
+          <p className="text-center text-sm text-charcoal/70">{t.map.empty}</p>
+        )}
+        {plan && plan.missing.length > 0 && (
+          <section className="rounded-3xl bg-white p-4 text-sm text-charcoal shadow-sm">
+            <h2 className="font-bold">{t.map.missing}</h2>
+            <p className="text-xs text-charcoal/70">{t.map.missingHint}</p>
+            <ul className="mt-2 space-y-1">
+              {plan.missing.map((m) =>
+                "car" in m ? (
+                  <li key={m.car.id} className="break-words">
+                    🚗 {t.travel.carOf(m.car.driver.name)} · {m.car.from.address}
+                  </li>
+                ) : (
+                  <li key={m.bike.id} className="break-words">
+                    🚲 {m.bike.rider.name}
+                    {m.bike.from && ` · ${m.bike.from.address}`}
+                  </li>
+                )
+              )}
+            </ul>
+          </section>
+        )}
+
+        <p className="text-center">
+          <Link href="/cars" className="text-sm text-charcoal underline underline-offset-2">
+            {t.map.toCars}
+          </Link>
+        </p>
+      </div>
+      {toast}
     </div>
   );
 }

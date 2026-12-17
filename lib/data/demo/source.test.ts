@@ -4,6 +4,7 @@ import type { KeyValueStorage } from "./store";
 
 const MOMENTS = ["day-0-evening", "day-1-midday", "day-1-evening", "day-2-midday"];
 const NOW = new Date("2027-06-01T12:00:00Z");
+const START = "2027-06-18T19:00:00+02:00";
 
 function memoryStorage(): KeyValueStorage & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -17,7 +18,7 @@ function memoryStorage(): KeyValueStorage & { map: Map<string, string> } {
 
 let storage: ReturnType<typeof memoryStorage>;
 const open = (over: Partial<Parameters<typeof createDemoSource>[0]> = {}) =>
-  createDemoSource({ storage, language: "fr", moments: MOMENTS, now: () => NOW, ...over });
+  createDemoSource({ storage, language: "fr", moments: MOMENTS, startsAt: START, now: () => NOW, ...over });
 
 beforeEach(() => {
   storage = memoryStorage();
@@ -71,6 +72,97 @@ describe("demo news", () => {
     controls.setPersona("admin");
     await expect(source.news.create({ message: " \n ", pinned: false })).rejects.toMatchObject({ code: "invalid" });
     await expect(source.news.update("nope", { pinned: true })).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("demo cars", () => {
+  const place = (address: string) => ({ address, lat: 47, lng: 2 });
+  const draft = {
+    seats: 1, from: place(" Lille "), stops: [place("Arras")],
+    departsAt: "2027-06-18T08:00:00+02:00", note: " Salut ",
+  };
+  const car = async (source: ReturnType<typeof open>["source"], id: string) =>
+    (await source.cars.list()).find((c) => c.id === id)!;
+
+  it("lists the first to leave first, with names", async () => {
+    const list = await open().source.cars.list();
+    expect(list.map((c) => c.driver.name)).toEqual(["Emma", "Hugo", "Chloé"]);
+    expect(list[2].passengers.map((p) => p.name)).toEqual(["Alix", "Dorian", "Gaëlle"]);
+    expect(list.every((c) => Date.parse(c.departsAt) < Date.parse(START))).toBe(true);
+  });
+
+  it("gives a seat once, and takes it back", async () => {
+    const { source } = open();
+    await source.cars.join("car-emma");
+    await source.cars.join("car-emma");
+    expect((await car(source, "car-emma")).passengers.map((p) => p.name)).toEqual(["Farid", "Basile"]);
+    await source.cars.leave("car-emma", "basile");
+    expect((await car(source, "car-emma")).passengers).toHaveLength(1);
+  });
+
+  it("refuses a full car, your own car and one that is gone", async () => {
+    const { source } = open();
+    await expect(source.cars.join("car-chloe")).rejects.toMatchObject({ code: "car_full" });
+    await expect(source.cars.join("nope")).rejects.toMatchObject({ code: "not_found" });
+    await source.cars.add(draft);
+    const mine = (await source.cars.list()).find((c) => c.driver.id === "basile")!;
+    await expect(source.cars.join(mine.id)).rejects.toMatchObject({ code: "not_allowed" });
+  });
+
+  it("saves a tidy car for whoever adds it", async () => {
+    const { source } = open();
+    await source.cars.add(draft);
+    const mine = (await source.cars.list())[0];
+    expect(mine).toMatchObject({
+      driver: { name: "Basile" }, seats: 1, from: place("Lille"), stops: [place("Arras")],
+      departsAt: "2027-06-18T06:00:00.000Z", note: "Salut", passengers: [],
+    });
+    await source.cars.update(mine.id, { ...draft, seats: 5, note: "" });
+    expect(await car(source, mine.id)).toMatchObject({ seats: 5, note: "" });
+  });
+
+  it.each([
+    ["no address", { from: place("  ") }],
+    ["no seat", { seats: 0 }],
+    ["half a seat", { seats: 1.5 }],
+    ["no date", { departsAt: "soon" }],
+    ["too many stops", { stops: Array(6).fill(place("Arras")) }],
+    ["an endless note", { note: "x".repeat(201) }],
+  ])("refuses %s", async (_, change) => {
+    await expect(open().source.cars.add({ ...draft, ...change })).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("lets only the driver and admins change a car", async () => {
+    const { source, controls } = open();
+    const refused = { code: "not_allowed" };
+    await expect(source.cars.update("car-emma", draft)).rejects.toMatchObject(refused);
+    await expect(source.cars.remove("car-emma")).rejects.toMatchObject(refused);
+    await expect(source.cars.leave("car-emma", "farid")).rejects.toMatchObject(refused);
+    controls.setPersona("admin");
+    await expect(source.cars.update("car-chloe", { ...draft, seats: 2 })).rejects.toMatchObject({ code: "too_many_passengers" });
+    await source.cars.leave("car-chloe", "gaelle");
+    await source.cars.update("car-chloe", { ...draft, seats: 2 });
+    expect(await car(source, "car-chloe")).toMatchObject({ seats: 2, driver: { name: "Chloé" } });
+    await source.cars.remove("car-chloe");
+    expect(await source.news.counts()).toEqual({ guests: 12, cars: 2, freeSeats: 4 });
+  });
+});
+
+describe("demo bikes", () => {
+  const draft = { from: { address: "Bourges", lat: null, lng: null }, departsAt: null, model: " Tandem ", note: "" };
+
+  it("belong to their rider, and admins can help", async () => {
+    const { source, controls } = open();
+    await source.bikes.add(draft);
+    const [jules, mine] = await source.bikes.list();
+    expect(mine).toMatchObject({ rider: { name: "Basile" }, model: "Tandem", departsAt: null });
+    await expect(source.bikes.remove(jules.id)).rejects.toMatchObject({ code: "not_allowed" });
+    await expect(source.bikes.update(jules.id, draft)).rejects.toMatchObject({ code: "not_allowed" });
+    await source.bikes.update(mine.id, { ...draft, note: "Lentement" });
+    controls.setPersona("admin");
+    expect((await source.bikes.list())[1].note).toBe("Lentement");
+    await source.bikes.remove(jules.id);
+    expect(await source.bikes.list()).toHaveLength(1);
   });
 });
 
@@ -131,6 +223,14 @@ describe("demo storage", () => {
     expect(await mine()).toBe(true);
     reopened.controls.reset();
     expect(await mine()).toBe(false);
+  });
+
+  it("starts again once the demo has moved to a later date", async () => {
+    await open().source.cars.join("car-emma");
+    const later = open({ startsAt: "2027-07-09T19:00:00+02:00" });
+    const [emma] = await later.source.cars.list();
+    expect(emma.passengers).toHaveLength(1);
+    expect(emma.departsAt).toBe("2027-07-09T09:00:00.000Z");
   });
 
   it("tells the screens when something changes", async () => {

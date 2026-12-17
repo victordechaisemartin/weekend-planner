@@ -24,8 +24,8 @@ describe("redirectFor", () => {
     expect(redirectFor("real", "/join", true)).toBeNull();
   });
   it("keeps visitors away from pages that are not converted", () => {
-    expect(redirectFor("demo", "/cars", false)).toBe("/announcements");
-    expect(redirectFor("real", "/cars", true)).toBe("/announcements");
+    expect(redirectFor("demo", "/tents", false)).toBe("/announcements");
+    expect(redirectFor("real", "/tents", true)).toBe("/announcements");
   });
   it("asks for sign-in on a real weekend", () => {
     expect(redirectFor("real", "/announcements", false)).toBe("/auth");
