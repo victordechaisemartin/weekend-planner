@@ -98,7 +98,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label={t.nav.label}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-pink/20"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-t border-ink/10"
     >
       <ul className="flex justify-around items-center h-16 max-w-lg mx-auto px-1">
         {navItems.map(({ href, label, icon }) => {
@@ -110,7 +110,7 @@ export default function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   itemCls,
-                  active ? "text-charcoal bg-pink/30" : "text-charcoal/60 hover:text-charcoal"
+                  active ? "text-ink bg-sun/40" : "text-ink/60 hover:text-ink"
                 )}
               >
                 {icon}

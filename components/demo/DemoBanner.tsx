@@ -24,10 +24,10 @@ function Banner({ controls }: { controls: DemoControls }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <aside aria-label={t.demo.label} className="bg-charcoal text-white text-xs">
+    <aside aria-label={t.demo.label} className="bg-ink text-white text-xs">
       <div className="max-w-lg mx-auto px-4 py-2.5 space-y-2">
         <p>
-          <strong className="mr-1.5 rounded-full bg-yellow px-2 py-0.5 text-charcoal">
+          <strong className="mr-1.5 rounded-full bg-sun px-2 py-0.5 text-ink">
             {t.demo.label}
           </strong>
           {t.demo.explain}
@@ -43,7 +43,7 @@ function Banner({ controls }: { controls: DemoControls }) {
                 onClick={() => controls.setPersona(key)}
                 className={cn(
                   "rounded-full px-3 py-1.5 font-bold transition-colors",
-                  persona === key ? "bg-pink text-charcoal" : "bg-white/15 hover:bg-white/25"
+                  persona === key ? "bg-sun text-ink" : "bg-white/15 hover:bg-white/25"
                 )}
               >
                 {label}
@@ -59,7 +59,7 @@ function Banner({ controls }: { controls: DemoControls }) {
             }}
             className={cn(
               "ml-auto rounded-full px-3 py-1.5 font-semibold",
-              confirming ? "bg-yellow text-charcoal" : "underline underline-offset-2"
+              confirming ? "bg-sun text-ink" : "underline underline-offset-2"
             )}
           >
             {confirming ? t.demo.confirmReset : t.demo.reset}

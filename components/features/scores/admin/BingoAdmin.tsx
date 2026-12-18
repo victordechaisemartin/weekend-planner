@@ -24,12 +24,12 @@ export default function BingoAdmin({ squares, changes }: { squares: BingoSquare[
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-charcoal/80">{t.bingo.help}</p>
+      <p className="text-sm text-ink/80">{t.bingo.help}</p>
       <BingoCard squares={squares} onPick={setOpen} />
       {missing.length > 0 && (
         <PastelButton
           fullWidth
-          variant="lavender"
+          variant="violet"
           disabled={busy}
           onClick={() => run(() => data.bingo.save(missing), t.bingo.filled)}
         >
@@ -103,7 +103,7 @@ function SquareForm({
             type="button"
             disabled={busy}
             onClick={(e) => void onSubmit(onClear)(e as never)}
-            className="w-full py-1 text-sm text-charcoal underline underline-offset-2"
+            className="w-full py-1 text-sm text-ink underline underline-offset-2"
           >
             {t.bingo.clear}
           </button>

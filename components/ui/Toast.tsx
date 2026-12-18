@@ -18,7 +18,7 @@ export function useToast() {
   const toast = (
     <div role="status" className="fixed inset-x-4 bottom-20 z-[60] flex justify-center pointer-events-none">
       {message && (
-        <p className="rounded-full bg-pink px-5 py-2.5 text-center text-sm font-bold text-charcoal shadow-lg">
+        <p className="rounded-full bg-ink px-5 py-2.5 text-center text-sm font-bold text-white shadow-sticker">
           {message}
         </p>
       )}

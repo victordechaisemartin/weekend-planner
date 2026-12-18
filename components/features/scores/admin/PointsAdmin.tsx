@@ -20,19 +20,19 @@ export default function PointsAdmin({ scores, changes }: { scores: Scores; chang
 
   return (
     <div className="space-y-8">
-      <section className="space-y-5 rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="font-bold text-charcoal">{t.scores.addPoints} 🏆</h2>
+      <section className="space-y-5 rounded-3xl bg-white p-5 ">
+        <h2 className="font-bold text-ink">{t.scores.addPoints} 🏆</h2>
         {teams.length > 0 && categories.length > 0 ? (
           <PointsForm scores={scores} changes={changes} />
         ) : (
-          <p className="text-sm text-charcoal/80">{t.scores.needTeams}</p>
+          <p className="text-sm text-ink/80">{t.scores.needTeams}</p>
         )}
       </section>
 
       <section className="space-y-2">
-        <h2 className="px-1 font-bold text-charcoal">{t.scores.history}</h2>
-        {entries.length === 0 && <p className="px-1 text-sm text-charcoal/70">{t.scores.noEntries}</p>}
-        <ul className="overflow-hidden rounded-3xl bg-white shadow-sm">
+        <h2 className="px-1 font-bold text-ink">{t.scores.history}</h2>
+        {entries.length === 0 && <p className="px-1 text-sm text-ink/70">{t.scores.noEntries}</p>}
+        <ul className="overflow-hidden rounded-3xl bg-white ">
           {entries.map((entry) => {
             const team = teamOf(entry.teamId);
             return (
@@ -46,9 +46,9 @@ export default function PointsAdmin({ scores, changes }: { scores: Scores; chang
                     type="button"
                     aria-label={t.scores.removeEntry(`${team?.name} ${signed(entry.points)}`)}
                     onClick={() => setRemoving(entry.id)}
-                    className="h-9 w-9 shrink-0 rounded-full bg-charcoal/10 text-sm"
+                    className="h-9 w-9 shrink-0 rounded-full bg-ink/10 text-sm"
                   >
-                    🗑️
+                    ✕
                   </button>
                 }
               >
@@ -129,8 +129,8 @@ function PointsForm({ scores: { teams, categories }, changes }: { scores: Scores
               aria-pressed={amount === String(preset)}
               onClick={() => setAmount(String(preset))}
               className={cn(
-                "min-w-16 flex-1 rounded-full border px-3 py-2.5 text-sm font-bold text-charcoal",
-                amount === String(preset) ? "border-pink bg-pink" : "border-charcoal/20 bg-white"
+                "min-w-16 flex-1 rounded-full border px-3 py-2.5 text-sm font-bold text-ink",
+                amount === String(preset) ? "border-sun bg-sun" : "border-ink/20 bg-white"
               )}
             >
               {t.scores.points(preset)}

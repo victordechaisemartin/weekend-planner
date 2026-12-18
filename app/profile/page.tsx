@@ -142,7 +142,7 @@ function ProfileForm({
       <Choices
         label={t.profile.diets}
         hint={t.profile.optional}
-        color="mint"
+        color="sky"
         options={DIETS.map(({ key, emoji }) => ({ key, label: `${emoji} ${t.diets[key]}` }))}
         selected={draft.diets}
         onChange={(diets) => set({ diets })}
@@ -155,7 +155,7 @@ function ProfileForm({
       <Choices
         label={t.profile.moments}
         hint={t.profile.momentsHint}
-        color="lavender"
+        color="violet"
         columns
         options={moments.map(({ key, label }) => ({ key, label }))}
         selected={draft.moments}

@@ -16,13 +16,13 @@ export default function ConfirmPanel({
   onCancel: () => void;
 }) {
   return (
-    <div role="alertdialog" aria-label={question} className="space-y-3 rounded-2xl border border-pink/40 bg-pink/15 p-4">
-      <p className="text-sm font-semibold leading-snug text-charcoal">{question}</p>
+    <div role="alertdialog" aria-label={question} className="space-y-3 rounded-2xl border border-tomato/40 bg-tomato/10 p-4">
+      <p className="text-sm font-semibold leading-snug text-ink">{question}</p>
       <div className="flex flex-wrap gap-2">
-        <PastelButton autoFocus disabled={busy} onClick={onYes} className="px-4 py-2 text-xs text-charcoal">
+        <PastelButton variant="tomato" autoFocus disabled={busy} onClick={onYes} className="px-4 py-2 text-xs">
           {yes}
         </PastelButton>
-        <PastelButton variant="lavender" disabled={busy} onClick={onCancel} className="px-4 py-2 text-xs">
+        <PastelButton variant="violet" disabled={busy} onClick={onCancel} className="px-4 py-2 text-xs">
           {t.common.cancel}
         </PastelButton>
       </div>

@@ -5,7 +5,7 @@ import { explain, t } from "@/lib/i18n";
 import { PHOTO_TYPES } from "@/lib/data";
 import { shrinkPhoto } from "@/lib/photo";
 
-const button = "rounded-full border border-charcoal/30 px-4 py-2 text-xs font-semibold text-charcoal hover:bg-pink/15";
+const button = "rounded-full border border-ink/30 px-4 py-2 text-xs font-semibold text-ink hover:bg-ink/10";
 
 /** Chooses a picture from the phone or computer, and shows it. */
 export default function PhotoField({
@@ -46,9 +46,9 @@ export default function PhotoField({
 
   return (
     <div role="group" aria-label={label}>
-      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-charcoal/70">{label}</p>
+      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/70">{label}</p>
       <div className="flex items-center gap-4">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-lavender/40 text-2xl">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-violet/15 text-2xl">
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={shown} alt="" className="h-full w-full object-cover" />
@@ -77,7 +77,7 @@ export default function PhotoField({
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs font-semibold text-berry">
+        <p role="alert" className="mt-1.5 text-xs font-semibold text-tomato">
           {error}
         </p>
       )}

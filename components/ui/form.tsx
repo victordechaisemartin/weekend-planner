@@ -13,16 +13,16 @@ import { cn } from "@/lib/utils";
 // checkboxes and radio buttons under the surface, so they work with a keyboard
 // and a screen reader.
 
-const labelCls = "block text-[11px] font-extrabold uppercase tracking-[0.12em] text-charcoal/70 mb-2";
-const hintCls = "normal-case font-medium tracking-normal text-charcoal/60";
+const labelCls = "block text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink/70 mb-2";
+const hintCls = "normal-case font-medium tracking-normal text-ink/60";
 // 16px keeps iPhones from zooming in on the field
 const fieldCls = cn(
-  "w-full bg-gray-50 border border-charcoal/15 rounded-2xl px-4 py-3 text-[16px] text-charcoal",
-  "placeholder:text-charcoal/40 outline-none transition-colors",
-  "focus:border-pink focus:bg-white focus:ring-2 focus:ring-pink/40"
+  "w-full bg-gray-50 border border-ink/15 rounded-2xl px-4 py-3 text-[16px] text-ink",
+  "placeholder:text-ink/40 outline-none transition-colors",
+  "focus:border-violet focus:bg-white focus:ring-2 focus:ring-violet/30"
 );
 const focusCls =
-  "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal/60 has-[:focus-visible]:ring-offset-1";
+  "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/60 has-[:focus-visible]:ring-offset-1";
 
 export function TextField({
   label,
@@ -45,7 +45,7 @@ export function TextField({
         {...input}
       />
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-xs font-semibold text-berry">
+        <p id={`${id}-error`} className="mt-1.5 text-xs font-semibold text-tomato">
           {error}
         </p>
       )}
@@ -80,7 +80,7 @@ export function TextArea({
         className={cn(fieldCls, "resize-none")}
         {...textarea}
       />
-      <p className="mt-1 text-right text-xs text-charcoal/60" aria-hidden>
+      <p className="mt-1 text-right text-xs text-ink/60" aria-hidden>
         {value.length} / {maxLength}
       </p>
     </div>
@@ -115,11 +115,11 @@ export function RadioChips<T extends string>({
             key={o.value}
             style={o.style}
             className={cn(
-              "relative cursor-pointer break-words rounded-full border bg-white px-3.5 py-2 text-sm font-semibold text-charcoal transition-shadow",
+              "relative cursor-pointer break-words rounded-full border bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-shadow",
               focusCls,
               o.value === value
-                ? "border-charcoal shadow-[0_0_0_2px_#2D2D2D]"
-                : "border-charcoal/20 hover:border-charcoal/50"
+                ? "border-ink shadow-[0_0_0_2px_#1A1A2E]"
+                : "border-ink/20 hover:border-ink/50"
             )}
           >
             <input
@@ -134,7 +134,7 @@ export function RadioChips<T extends string>({
         ))}
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs font-semibold text-berry">
+        <p role="alert" className="mt-1.5 text-xs font-semibold text-tomato">
           {error}
         </p>
       )}
@@ -193,7 +193,7 @@ export function Stepper({
 }) {
   const id = useId();
   const button =
-    "h-11 w-11 rounded-full border border-charcoal/20 bg-white text-xl font-bold text-charcoal disabled:opacity-30";
+    "h-11 w-11 rounded-full border border-ink/20 bg-white text-xl font-bold text-ink disabled:opacity-30";
   return (
     <div role="group" aria-labelledby={id}>
       <p id={id} className={labelCls}>
@@ -209,7 +209,7 @@ export function Stepper({
         >
           −
         </button>
-        <output className="w-8 text-center text-xl font-bold tabular-nums text-charcoal">
+        <output className="w-8 text-center text-xl font-bold tabular-nums text-ink">
           {value}
         </output>
         <button
@@ -221,7 +221,7 @@ export function Stepper({
         >
           +
         </button>
-        {hint && <p className="flex-1 text-xs leading-snug text-charcoal/70">{hint}</p>}
+        {hint && <p className="flex-1 text-xs leading-snug text-ink/70">{hint}</p>}
       </div>
     </div>
   );
@@ -241,7 +241,7 @@ export function Choices({
   options: { key: string; label: string }[];
   selected: string[];
   onChange: (selected: string[]) => void;
-  color: "mint" | "lavender";
+  color: "sky" | "violet";
   columns?: boolean;
 }) {
   return (
@@ -256,11 +256,11 @@ export function Choices({
             <label
               key={key}
               className={cn(
-                "cursor-pointer rounded-full border px-3.5 py-2 text-center text-sm font-semibold text-charcoal transition-colors",
+                "cursor-pointer rounded-full border px-3.5 py-2 text-center text-sm font-semibold text-ink transition-colors",
                 focusCls,
                 on
-                  ? { mint: "bg-mint border-charcoal/40", lavender: "bg-lavender border-charcoal/40" }[color]
-                  : "bg-white border-charcoal/20 text-charcoal/75 hover:border-charcoal/40"
+                  ? { sky: "bg-sky border-ink/40", violet: "bg-violet/20 border-ink/40" }[color]
+                  : "bg-white border-ink/20 text-ink/75 hover:border-ink/40"
               )}
             >
               <input
@@ -303,7 +303,7 @@ export function LevelBar<T extends number>({
             className={cn(
               "relative flex-1 cursor-pointer rounded-xl py-2 text-center text-xs font-semibold transition-colors",
               focusCls,
-              value === i ? "bg-lavender text-charcoal shadow-sm" : "text-charcoal/65 hover:text-charcoal"
+              value === i ? "bg-violet/20 text-ink" : "text-ink/65 hover:text-ink"
             )}
           >
             <input
@@ -334,12 +334,12 @@ export function Switch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-charcoal/10 bg-white px-4 py-3 shadow-sm">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white px-4 py-3">
       <div>
-        <p id={id} className="text-sm font-semibold text-charcoal">
+        <p id={id} className="text-sm font-semibold text-ink">
           {label}
         </p>
-        {hint && <p className="text-xs text-charcoal/60">{hint}</p>}
+        {hint && <p className="text-xs text-ink/60">{hint}</p>}
       </div>
       <button
         type="button"
@@ -349,7 +349,7 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cn(
           "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200",
-          checked ? "bg-charcoal" : "bg-charcoal/30"
+          checked ? "bg-ink" : "bg-ink/30"
         )}
       >
         <span
@@ -368,7 +368,7 @@ export function SubmitButton({ children, disabled }: { children: ReactNode; disa
     <button
       type="submit"
       disabled={disabled}
-      className="w-full rounded-sticker border-3 border-ink shadow-sticker press bg-sun py-3 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+      className="w-full rounded-full bg-sun border border-ink py-3 text-sm font-bold text-ink transition-all hover:brightness-105 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>

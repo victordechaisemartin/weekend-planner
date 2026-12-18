@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 type Variant = "pinned" | "lavender" | "mint";
 
 const cardStyles: Record<Variant, string> = {
-  pinned: "bg-pink border-pink/50",
-  lavender: "bg-lavender/30 border-lavender/40",
-  mint: "bg-mint/30 border-mint/40",
+  pinned: "bg-sun border-sun/70",
+  lavender: "bg-violet/15 border-violet/30",
+  mint: "bg-white border-ink/10",
 };
 
 function Line({ line }: { line: MessageLine }) {
@@ -18,16 +18,16 @@ function Line({ line }: { line: MessageLine }) {
     case "blank":
       return <div className="mb-3" />;
     case "heading":
-      return <p className="font-extrabold text-base mb-1 text-charcoal">{line.text}</p>;
+      return <p className="font-extrabold text-base mb-1 text-ink">{line.text}</p>;
     case "item":
       return (
-        <p className="flex items-start gap-1.5 mb-1 text-sm text-charcoal/90">
+        <p className="flex items-start gap-1.5 mb-1 text-sm text-ink/90">
           <span>{line.emoji}</span>
           <span>{line.text}</span>
         </p>
       );
     case "text":
-      return <p className="text-sm leading-relaxed mb-1 text-charcoal/90">{line.text}</p>;
+      return <p className="text-sm leading-relaxed mb-1 text-ink/90">{line.text}</p>;
   }
 }
 
@@ -42,7 +42,7 @@ export default function AnnouncementCard({ announcement, variant, onReact }: Pro
     <article className={cn("relative rounded-3xl border p-5 space-y-3", cardStyles[variant])}>
       {variant === "pinned" && (
         <span role="img" aria-label={t.news.pinned} className="absolute top-4 right-4 text-lg leading-none select-none">
-          📌
+          ★
         </span>
       )}
 
@@ -52,7 +52,7 @@ export default function AnnouncementCard({ announcement, variant, onReact }: Pro
         ))}
       </div>
 
-      <p className="text-[11px] text-charcoal/60 font-medium">
+      <p className="text-[11px] text-ink/60 font-medium">
         {shortDateTime(announcement.createdAt)}
       </p>
 
@@ -65,9 +65,9 @@ export default function AnnouncementCard({ announcement, variant, onReact }: Pro
             aria-pressed={mine}
             aria-label={`${t.news.react(emoji)} (${count})`}
             className={cn(
-              "flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold text-charcoal",
+              "flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold text-ink",
               "transition-all duration-100 hover:scale-110 active:scale-95",
-              mine ? "border-charcoal/60 bg-white shadow-sm" : "border-white/70 bg-white/60"
+              mine ? "border-ink/60 bg-white" : "border-ink/20 bg-white/60"
             )}
           >
             <span>{emoji}</span>

@@ -139,6 +139,18 @@ export type Counts = { guests: number; cars: number; freeSeats: number };
 /** Call the returned function to stop listening. */
 export type Subscribe = (onChange: () => void) => () => void;
 
+export type DinnerOption = { id: string; label: string; position: number; count: number };
+
+export type DinnerVote = {
+  id: string;
+  question: string;
+  options: DinnerOption[];
+  /** The option id this guest voted for, or null */
+  myVote: string | null;
+};
+
+export type DinnerVoteDraft = { question: string; options: string[] };
+
 export type DataSource = GamesSource & SiteMapSource & {
   account: Account | null;
   admin: {
@@ -210,6 +222,17 @@ export type DataSource = GamesSource & SiteMapSource & {
     add: (draft: ActivityDraft) => Promise<void>;
     update: (id: string, draft: ActivityDraft) => Promise<void>;
     remove: (id: string) => Promise<void>;
+    subscribe: Subscribe;
+  };
+  dinnerVote: {
+    /** The current vote question, or null if none has been created */
+    get: () => Promise<DinnerVote | null>;
+    /** Admin only: create a vote. Replaces any existing one. */
+    create: (draft: DinnerVoteDraft) => Promise<void>;
+    /** Admin only: delete the current vote */
+    remove: () => Promise<void>;
+    /** Cast or change your vote */
+    vote: (optionId: string) => Promise<void>;
     subscribe: Subscribe;
   };
   news: {
@@ -348,6 +371,21 @@ export function cleanArtist(draft: ArtistDraft): ArtistDraft {
     revealed,
     photo,
   };
+}
+
+export const DINNER_QUESTION_MAX = 120;
+export const DINNER_OPTION_MAX = 60;
+export const DINNER_OPTIONS_MIN = 2;
+export const DINNER_OPTIONS_MAX = 5;
+
+export function cleanDinnerVoteDraft(draft: DinnerVoteDraft): DinnerVoteDraft {
+  const question = cleanText(draft.question, DINNER_QUESTION_MAX);
+  if (!question) throw new DataError("invalid", "The question is empty");
+  const options = draft.options.map((o) => cleanText(o, DINNER_OPTION_MAX)).filter(Boolean);
+  if (options.length < DINNER_OPTIONS_MIN || options.length > DINNER_OPTIONS_MAX) {
+    throw new DataError("invalid", `Need ${DINNER_OPTIONS_MIN}–${DINNER_OPTIONS_MAX} options`);
+  }
+  return { question, options };
 }
 
 export function cleanActivity(draft: ActivityDraft): ActivityDraft {

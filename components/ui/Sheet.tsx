@@ -40,7 +40,7 @@ export default function Sheet({
         onClose();
       }}
       // "!": a page that spaces its children would push this one out of place.
-      className="!m-0 !mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-cream px-6 pb-8 pt-5 text-charcoal backdrop:bg-charcoal/50 sm:!m-auto sm:max-w-md sm:rounded-3xl"
+      className="!m-0 !mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-6 pb-8 pt-5 text-ink backdrop:bg-ink/50 sm:!m-auto sm:max-w-md sm:rounded-3xl"
     >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 id={titleId} className="text-lg font-bold">
@@ -50,7 +50,7 @@ export default function Sheet({
           type="button"
           aria-label={t.common.close}
           onClick={onClose}
-          className="h-10 w-10 shrink-0 rounded-full bg-charcoal/10 text-charcoal hover:bg-charcoal/15"
+          className="h-10 w-10 shrink-0 rounded-full bg-ink/10 text-ink hover:bg-ink/15"
         >
           ✕
         </button>

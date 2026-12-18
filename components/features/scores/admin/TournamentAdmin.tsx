@@ -84,7 +84,7 @@ export default function TournamentAdmin({
         );
       })}
       {teams.length > 0 ? (
-        <PastelButton fullWidth variant="lavender" onClick={() => setPair("new")}>
+        <PastelButton fullWidth variant="violet" onClick={() => setPair("new")}>
           {t.tournament.addPair}
         </PastelButton>
       ) : (

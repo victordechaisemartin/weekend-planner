@@ -6,6 +6,7 @@ import {
   cleanArtist,
   cleanBike,
   cleanCar,
+  cleanDinnerVoteDraft,
   cleanMessage,
   cleanProfile,
   cleanSleeping,
@@ -23,7 +24,7 @@ import { createStore, type KeyValueStorage } from "./store";
 
 // Change this when the shape of DemoState changes, so that visitors with an
 // older copy in their browser start from a fresh example.
-const VERSION = 7;
+const VERSION = 8;
 export const STORAGE_KEY = "weekend-planner-demo";
 
 export type Persona = "guest" | "admin";
@@ -372,6 +373,55 @@ export function createDemoSource(options: {
         requireAdmin();
         requireActivity(id);
         change({ activities: weekend().activities.filter((a) => a.id !== id) });
+      },
+      subscribe: store.subscribe,
+    },
+
+    dinnerVote: {
+      async get() {
+        const dv = weekend().dinnerVote;
+        if (!dv) return null;
+        const myId = me();
+        return {
+          id: dv.id,
+          question: dv.question,
+          options: dv.options.map((o) => ({
+            ...o,
+            count: dv.ballots.filter((b) => b.optionId === o.id).length,
+          })),
+          myVote: dv.ballots.find((b) => b.guestId === myId)?.optionId ?? null,
+        };
+      },
+      async create(draft) {
+        requireAdmin();
+        const { question, options } = cleanDinnerVoteDraft(draft);
+        change({
+          dinnerVote: {
+            id: crypto.randomUUID(),
+            question,
+            options: options.map((label, i) => ({ id: crypto.randomUUID(), label, position: i })),
+            ballots: [],
+          },
+        });
+      },
+      async remove() {
+        requireAdmin();
+        change({ dinnerVote: null });
+      },
+      async vote(optionId) {
+        const dv = weekend().dinnerVote;
+        if (!dv) throw new DataError("not_found");
+        if (!dv.options.some((o) => o.id === optionId)) throw new DataError("not_found");
+        const myId = me();
+        change({
+          dinnerVote: {
+            ...dv,
+            ballots: [
+              ...dv.ballots.filter((b) => b.guestId !== myId),
+              { guestId: myId, optionId },
+            ],
+          },
+        });
       },
       subscribe: store.subscribe,
     },

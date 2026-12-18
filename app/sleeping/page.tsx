@@ -98,7 +98,7 @@ export default function SleepingPage() {
         ))}
 
         {places.value && me && kinds.length > 0 && (
-          <PastelButton variant="lavender" fullWidth onClick={() => setOpen("new")}>
+          <PastelButton variant="violet" fullWidth onClick={() => setOpen("new")}>
             {t.sleeping.add}
           </PastelButton>
         )}

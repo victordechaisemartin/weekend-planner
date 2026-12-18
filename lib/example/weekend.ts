@@ -18,7 +18,16 @@ import { examplePicture, examplePins } from "./site-map";
 // The fictional weekend behind the demo. Everyone here is invented, and cars
 // leave from public places.
 
+export type DinnerVoteState = {
+  id: string;
+  question: string;
+  options: { id: string; label: string; position: number }[];
+  /** guestId → optionId */
+  ballots: { guestId: string; optionId: string }[];
+} | null;
+
 export type DemoState = GamesState & {
+  dinnerVote: DinnerVoteState;
   guests: {
     id: string;
     name: string;
@@ -123,6 +132,11 @@ const ACTIVITIES: Record<Language, [time: string, name: string][][]> = {
   ],
 };
 
+const DINNER_VOTES: Record<Language, { question: string; options: string[] }> = {
+  fr: { question: "Qu'est-ce qu'on mange ce soir ?", options: ["Pizzas", "Tacos", "Burgers", "Salade"] },
+  en: { question: "What shall we eat tonight?", options: ["Pizzas", "Tacos", "Burgers", "Salad"] },
+};
+
 const place = (address: string, lat: number, lng: number) => ({ address, lat, lng });
 
 const MESSAGES: Record<
@@ -172,7 +186,22 @@ export function exampleWeekend(
   const beforeStart = (h: number) => new Date(Date.parse(startsAt) - h * 3_600_000).toISOString();
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
   const text = MESSAGES[language];
+  const dv = DINNER_VOTES[language];
   return {
+    dinnerVote: {
+      id: "dinner-vote-1",
+      question: dv.question,
+      options: dv.options.map((label, i) => ({ id: `opt-${i}`, label, position: i })),
+      ballots: [
+        { guestId: "alix", optionId: "opt-0" },
+        { guestId: "chloe", optionId: "opt-0" },
+        { guestId: "emma", optionId: "opt-1" },
+        { guestId: "farid", optionId: "opt-1" },
+        { guestId: "dorian", optionId: "opt-2" },
+        { guestId: "hugo", optionId: "opt-0" },
+        { guestId: "ines", optionId: "opt-3" },
+      ],
+    },
     guests: PEOPLE.map(({ name, diets = [], drinks: [beer, wine, spirits], snores = false }) => ({
       id: idOf(name), name, diets, beer, wine, spirits, snores,
     })),

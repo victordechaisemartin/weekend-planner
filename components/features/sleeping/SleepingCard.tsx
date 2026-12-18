@@ -158,7 +158,7 @@ export default function SleepingCard({
       {isInside && me ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={cn("text-sm font-semibold", textColor)}>{t.sleeping.inside}</p>
-          <PastelButton variant="lavender" disabled={busy} onClick={() => onLeave(me)} className="px-5 text-xs">
+          <PastelButton variant="violet" disabled={busy} onClick={() => onLeave(me)} className="px-5 text-xs">
             {t.sleeping.leave}
           </PastelButton>
         </div>
@@ -166,7 +166,7 @@ export default function SleepingCard({
         free > 0 &&
         asking !== "move" && (
           <PastelButton
-            variant="mint"
+            variant="sun"
             fullWidth
             disabled={busy || !me}
             onClick={() => (myPlace ? setAsking("move") : onJoin())}

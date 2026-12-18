@@ -66,6 +66,6 @@ for the changed rows and check that there is one.
 
 ## Design
 
-- Cream `#FFF8F0`, pink `#F4A7B9`, lavender `#C9B8E8`, mint `#B8E4D8`, charcoal `#2D2D2D`
-- Event name: `EventTitle` component (Lilita One, white with a charcoal outline)
-- Pill-shaped buttons, soft rounded cards, gentle shadows
+- Sky `#BFE3FF`, ink `#1A1A2E`, sun `#FFD23F`, tomato `#D2381C`, violet `#7B5CFF`, white
+- Event name: `EventTitle` component (Lilita One, white with an ink outline)
+- Pill-shaped buttons, soft rounded cards, sticker shadows (`shadow-sticker`)

@@ -32,34 +32,34 @@ export default function CountdownBanner() {
 
   const event = { ...weekend, startsAt };
   return (
-    <div className="relative rounded-3xl border-2 border-dashed border-pink/50 bg-white/70 px-5 py-5 text-center">
+    <div className="relative rounded-3xl border-2 border-dashed border-sun/70 bg-white/70 px-5 py-5 text-center">
       {["top-2 left-3", "top-2 right-3", "bottom-2 left-3", "bottom-2 right-3"].map((pos) => (
         <span key={pos} className={`absolute ${pos} text-sm select-none`} aria-hidden>
           {weekend.emoji}
         </span>
       ))}
 
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-charcoal/60 mb-3">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/60 mb-3">
         {t.news.countdown}
       </p>
 
       <div className="flex justify-center gap-3">
         {slots.map(({ value, label }) => (
           <div key={label} className="flex flex-col items-center gap-1">
-            <div className="w-16 rounded-2xl bg-pink/15 py-2.5">
-              <span className="block text-2xl font-extrabold text-charcoal tabular-nums leading-none">
+            <div className="w-16 rounded-2xl bg-sun/30 py-2.5">
+              <span className="block text-2xl font-extrabold text-ink tabular-nums leading-none">
                 {String(value).padStart(2, "0")}
               </span>
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-charcoal/60">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/60">
               {label}
             </span>
           </div>
         ))}
       </div>
 
-      <p className="mt-3 text-[11px] text-charcoal/60 font-medium">
-        {formatDate(event, locale)} · {formatTime(event, locale)} 🎵
+      <p className="mt-3 text-[11px] text-ink/60 font-medium">
+        {formatDate(event, locale)} · {formatTime(event, locale)}
       </p>
     </div>
   );

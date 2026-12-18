@@ -100,7 +100,7 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
             </li>
           ))}
         </ul>
-        <PastelButton fullWidth variant="lavender" onClick={() => setCategory("new")}>
+        <PastelButton fullWidth variant="violet" onClick={() => setCategory("new")}>
           {t.scores.addCategory}
         </PastelButton>
       </section>

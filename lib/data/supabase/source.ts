@@ -5,6 +5,7 @@ import {
   cleanArtist,
   cleanBike,
   cleanCar,
+  cleanDinnerVoteDraft,
   cleanMessage,
   cleanProfile,
   cleanSleeping,
@@ -166,7 +167,9 @@ type RowTable =
   | "score_entries"
   | "tournament_pairs"
   | "tournament_matches"
-  | "map_pins";
+  | "map_pins"
+  | "dinner_vote"
+  | "dinner_option";
 
 const carFields = ({ seats, from, stops, departsAt, note }: CarDraft) => ({
   seats,
@@ -731,6 +734,88 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
       update: async (id, draft) => updateRow("schedule_items", id, activityFields(draft)),
       remove: (id) => removeRow("schedule_items", id),
       subscribe: listenTo("planning", ["visibility"]),
+    },
+
+    dinnerVote: {
+      async get() {
+        const me = await myId();
+        const { data, error } = await client
+          .from("dinner_vote")
+          .select(
+            "id, question, dinner_option(id, label, position), " +
+              "dinner_ballot(option_id, guest_id)"
+          )
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle<{
+            id: string;
+            question: string;
+            dinner_option: { id: string; label: string; position: number }[];
+            dinner_ballot: { option_id: string; guest_id: string }[];
+          }>();
+        if (error) throw toDataError(error);
+        if (!data) return null;
+        const options = [...data.dinner_option].sort((a, b) => a.position - b.position);
+        return {
+          id: data.id,
+          question: data.question,
+          options: options.map((o) => ({
+            id: o.id,
+            label: o.label,
+            position: o.position,
+            count: data.dinner_ballot.filter((b) => b.option_id === o.id).length,
+          })),
+          myVote: data.dinner_ballot.find((b) => b.guest_id === me)?.option_id ?? null,
+        };
+      },
+
+      async create(draft) {
+        const { question, options } = cleanDinnerVoteDraft(draft);
+        // Delete any existing vote first (only one vote at a time).
+        await client.from("dinner_vote").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+        const { data, error } = await client
+          .from("dinner_vote")
+          .insert({ question })
+          .select("id")
+          .single<{ id: string }>();
+        if (error) throw toDataError(error);
+        const { error: optError } = await client.from("dinner_option").insert(
+          options.map((label, i) => ({ vote_id: data.id, label, position: i }))
+        );
+        if (optError) {
+          await client.from("dinner_vote").delete().eq("id", data.id);
+          throw toDataError(optError);
+        }
+      },
+
+      async remove() {
+        const { data, error } = await client
+          .from("dinner_vote")
+          .delete()
+          .neq("id", "00000000-0000-0000-0000-000000000000")
+          .select("id");
+        if (error) throw toDataError(error);
+        requireOneRow(data);
+      },
+
+      async vote(optionId) {
+        const me = await requireMe();
+        // Look up the vote_id for the option so we can upsert the ballot.
+        const { data: opt, error: optErr } = await client
+          .from("dinner_option")
+          .select("vote_id")
+          .eq("id", optionId)
+          .maybeSingle<{ vote_id: string }>();
+        if (optErr) throw toDataError(optErr);
+        if (!opt) throw new DataError("not_found");
+        const ballot = { vote_id: opt.vote_id, guest_id: me, option_id: optionId };
+        const { error } = await client
+          .from("dinner_ballot")
+          .upsert(ballot, { onConflict: "vote_id,guest_id" });
+        if (error) throw toDataError(error);
+      },
+
+      subscribe: listenTo("dinner_vote", ["dinner_vote", "dinner_option", "dinner_ballot"]),
     },
 
     news: {

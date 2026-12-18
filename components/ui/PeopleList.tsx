@@ -22,9 +22,9 @@ export default function PeopleList<T extends Person>({
   return (
     <ul aria-label={label} className="space-y-1">
       {people.map((p) => (
-        <li key={p.id} className="flex items-center gap-2 py-0.5 text-sm text-charcoal">
-          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-pink/25">
-            🌸
+        <li key={p.id} className="flex items-center gap-2 py-0.5 text-sm text-ink">
+          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-sun/40 text-xs font-bold text-ink">
+            ♦
           </span>
           <span className="min-w-0 flex-1 break-words">
             {p.name} {detail?.(p)}
@@ -34,7 +34,7 @@ export default function PeopleList<T extends Person>({
               type="button"
               aria-label={remove.label(p.name)}
               onClick={() => remove.onRemove(p)}
-              className="h-9 w-9 rounded-full text-charcoal/70 hover:bg-charcoal/10"
+              className="h-9 w-9 rounded-full text-ink/70 hover:bg-ink/10"
             >
               ✕
             </button>
@@ -42,10 +42,10 @@ export default function PeopleList<T extends Person>({
         </li>
       ))}
       {left && (
-        <li className="flex items-center gap-2 py-0.5 text-sm text-charcoal/70">
+        <li className="flex items-center gap-2 py-0.5 text-sm text-ink/70">
           <span
             aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-dashed border-charcoal/25"
+            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-dashed border-ink/25"
           >
             +
           </span>

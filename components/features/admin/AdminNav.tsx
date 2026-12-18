@@ -33,7 +33,7 @@ export default function AdminNav() {
   }, [pathname]);
 
   return (
-    <nav ref={nav} aria-label={t.admin.label} className="relative overflow-x-auto border-b border-charcoal/10 bg-cream">
+    <nav ref={nav} aria-label={t.admin.label} className="relative overflow-x-auto border-b border-ink/10 bg-sky">
       <div className="flex gap-1 px-4 py-2 min-w-max">
         {TABS.map(({ href, label }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -44,7 +44,7 @@ export default function AdminNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 tabCls,
-                active ? "bg-pink text-charcoal" : "text-charcoal/60 hover:text-charcoal"
+                active ? "bg-sun text-ink border border-ink" : "text-ink/60 hover:text-ink"
               )}
             >
               {label}

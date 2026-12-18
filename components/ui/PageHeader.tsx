@@ -15,11 +15,11 @@ export default function PageHeader({ title, subtitle, className }: Props) {
         <span className="text-2xl leading-none">{weekend.emoji}</span>
         <EventTitle as="span" withEmoji={false} className="inline-block text-3xl" />
       </p>
-      <h1 className="text-center text-2xl font-bold tracking-tight text-charcoal">
+      <h1 className="text-center text-2xl font-bold tracking-tight text-ink">
         {title}
       </h1>
       {subtitle && (
-        <p className="mt-1 text-center text-sm text-charcoal/50 font-medium">
+        <p className="mt-1 text-center text-sm text-ink/50 font-medium">
           {subtitle}
         </p>
       )}
