@@ -64,13 +64,13 @@ function SignIn({ account }: { account: Account }) {
     <button
       type="button"
       onClick={() => go(next)}
-      className="font-semibold text-berry underline underline-offset-2"
+      className="font-semibold text-ink underline underline-offset-2"
     >
       {label}
     </button>
   );
   const problem = error && <FormError>{error}</FormError>;
-  const footer = "text-center text-sm text-charcoal/70";
+  const footer = "text-center text-sm text-ink/70";
 
   switch (step) {
     case "sign-in":

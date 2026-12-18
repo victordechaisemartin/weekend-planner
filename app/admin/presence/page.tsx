@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Button from "@/components/ui/Button";
 import CountChip from "@/components/features/admin/CountChip";
 import LoadFailed from "@/components/ui/LoadFailed";
+import { ChevronIcon } from "@/components/ui/icons";
 import { summarise } from "@/lib/attendance";
 import { downloadCsv } from "@/lib/csv";
 import { data, type Attendee } from "@/lib/data";
@@ -19,10 +21,10 @@ export default function AdminPresencePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-[family-name:var(--font-lilita)] text-2xl uppercase text-charcoal">
-          🗓️ {t.presence.title}
+        <h1 className="font-display text-2xl text-ink">
+          {t.presence.title}
         </h1>
-        <p className="mt-0.5 text-sm text-charcoal/70">{t.presence.subtitle}</p>
+        <p className="mt-0.5 text-sm text-ink/60">{t.presence.subtitle}</p>
       </div>
       {attendance.value ? (
         <Presence attendees={attendance.value} />
@@ -31,7 +33,7 @@ export default function AdminPresencePage() {
       ) : (
         <div className="space-y-3" aria-hidden>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-2xl bg-pink/15" />
+            <div key={i} className="h-16 animate-pulse rounded-sticker bg-ink/10" />
           ))}
         </div>
       )}
@@ -74,30 +76,30 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
 
       <details open className="group">
         <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-xs font-extrabold uppercase tracking-widest text-charcoal/70">
-            ⚠️ {t.presence.diets}
+          <h2 className="text-xs font-extrabold uppercase tracking-widest text-ink/60">
+            {t.presence.diets}
           </h2>
           <Arrow />
         </summary>
         <div className="space-y-3">
           {withDiets.map((row) => (
-            <div key={row.key} className="space-y-2 rounded-2xl bg-lavender/15 p-4">
-              <p className="text-xs font-extrabold uppercase tracking-widest text-charcoal/70">
+            <div key={row.key} className="space-y-2 rounded-sticker border-3 border-ink bg-sky p-4 shadow-sticker">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-ink/70">
                 {row.emoji} {row.label}
               </p>
               {row.diets.map((diet) => (
-                <p key={diet.key} className="text-sm text-charcoal">
+                <p key={diet.key} className="text-sm text-ink">
                   {diet.emoji}{" "}
                   <span className="font-semibold">
                     {t.presence.dietCount[diet.key](diet.names.length)}
                   </span>{" "}
-                  <span className="text-charcoal/70">({diet.names.join(", ")})</span>
+                  <span className="text-ink/60">({diet.names.join(", ")})</span>
                 </p>
               ))}
             </div>
           ))}
           {withDiets.length === 0 && (
-            <p className="text-sm text-charcoal/60">{t.presence.noDiets}</p>
+            <p className="text-sm text-ink/50">{t.presence.noDiets}</p>
           )}
         </div>
       </details>
@@ -107,13 +109,9 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
       </Section>
 
       {attendees.length > 0 && (
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="w-full rounded-full bg-mint py-3 text-sm font-bold text-charcoal shadow-md transition-all active:scale-95"
-        >
+        <Button variant="white" fullWidth onClick={exportCsv}>
           {t.presence.export}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -121,32 +119,32 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
 
 function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
-    <details open className="group rounded-2xl bg-white shadow-sm">
+    <details open className="group sticker overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="text-sm font-bold text-charcoal">
-          {title} <span className="font-normal text-charcoal/70">· {t.presence.people(count)}</span>
+        <span className="text-sm font-extrabold text-ink">
+          {title} <span className="font-semibold text-ink/60">· {t.presence.people(count)}</span>
         </span>
         <Arrow />
       </summary>
-      <div className="px-4 pb-4">{children}</div>
+      <div className="border-t-2 border-ink/10 px-4 pb-4 pt-3">{children}</div>
     </details>
   );
 }
 
 function Arrow() {
   return (
-    <span aria-hidden className="ml-2 shrink-0 text-xs text-charcoal/60 transition-transform group-open:rotate-180">
-      ▼
+    <span aria-hidden className="ml-2 shrink-0 text-ink/40 transition-transform group-open:rotate-180">
+      <ChevronIcon size={16} />
     </span>
   );
 }
 
 function Names({ people, empty }: { people: Pick<Attendee, "id" | "name">[]; empty: string }) {
-  if (people.length === 0) return <p className="text-sm text-charcoal/60">{empty}</p>;
+  if (people.length === 0) return <p className="text-sm text-ink/50">{empty}</p>;
   return (
     <ul className="flex flex-wrap gap-2">
       {people.map((p) => (
-        <li key={p.id} className="rounded-full bg-pink/20 px-3 py-1 text-sm font-medium text-charcoal">
+        <li key={p.id} className="rounded-full border-2 border-ink/15 bg-sky px-3 py-1 text-sm font-semibold text-ink">
           {p.name}
         </li>
       ))}

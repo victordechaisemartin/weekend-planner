@@ -17,7 +17,6 @@ import {
 import "leaflet/dist/leaflet.css";
 import "./travel-map.css";
 import { SeatsBadge } from "@/components/features/cars/CarCard";
-import PastelButton from "@/components/ui/PastelButton";
 import { freeSeats, type Bike, type Car } from "@/lib/data";
 import { departure, t } from "@/lib/i18n";
 import { TILES } from "@/lib/map-services";
@@ -26,18 +25,18 @@ import { weekend } from "@/weekend.config";
 
 const DESTINATION: [number, number] = [weekend.place.lat, weekend.place.lng];
 
-// The pastel colours, with a darker version for the lines
+// Toybox palette: sun / violet / tomato, with ink lines
 const COLORS = [
-  { fill: "#F4A7B9", line: "#C2527A" },
-  { fill: "#C9B8E8", line: "#7A5FBE" },
-  { fill: "#B8E4D8", line: "#2F8C77" },
+  { fill: "#FFD23F", line: "#1A1A2E" },
+  { fill: "#7B5CFF", line: "#1A1A2E" },
+  { fill: "#D2381C", line: "#1A1A2E" },
 ];
 
 function icon(emoji: string, color: string, size: number, { x, y } = { x: 0, y: 0 }) {
   return L.divIcon({
     className: "",
     // Hidden from screen readers, which read the marker's title instead
-    html: `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid white;box-shadow:0 1px 5px rgba(0,0,0,.35);font-size:${size / 2}px">${emoji}</span>`,
+    html: `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid #1A1A2E;box-shadow:3px 3px 0 #1A1A2E;font-size:${size / 2}px">${emoji}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2 - x, size / 2 - y],
     popupAnchor: [x, y - size / 2],
@@ -55,7 +54,7 @@ type Props = {
 export default function TravelMap(props: Props) {
   const { journeys } = props;
   const points = journeys.flatMap((j) => [j.start, ...j.stops.map((s) => s.point)]);
-  const home = useMemo(() => icon(weekend.emoji, "#FFFFFF", 44), []);
+  const home = useMemo(() => icon(weekend.emoji, "#FFD23F", 44), []);
 
   return (
     <MapContainer center={DESTINATION} zoom={6} zoomSnap={0.5} className="travel-map h-full w-full">
@@ -69,7 +68,7 @@ export default function TravelMap(props: Props) {
           {weekend.name}
         </Tooltip>
         <Popup>
-          <Details title={`${weekend.emoji} ${weekend.place.name}`}>
+          <Details title={weekend.place.name}>
             <div>{weekend.place.address}</div>
           </Details>
         </Popup>
@@ -153,18 +152,23 @@ function CarDetails({ car, me, busy, onJoin }: { car: Car; me: string | null; bu
   const isDriver = car.driver.id === me;
   const isInside = car.passengers.some((p) => p.id === me);
   return (
-    <Details title={`🚗 ${t.travel.carOf(car.driver.name)}`}>
-      <div>📍 {car.from.address}</div>
-      <div>🕐 {departure(car.departsAt)}</div>
+    <Details title={t.travel.carOf(car.driver.name)}>
+      <div>{car.from.address}</div>
+      <div className="font-extrabold">{departure(car.departsAt)}</div>
       <div className="pt-1">
         <SeatsBadge free={free} />
       </div>
-      {isDriver && <div className="font-semibold">{t.travel.yourCar}</div>}
-      {isInside && <div className="font-semibold">{t.travel.inside}</div>}
+      {isDriver && <div className="font-bold">{t.travel.yourCar}</div>}
+      {isInside && <div className="font-bold">{t.travel.inside}</div>}
       {me && !isDriver && !isInside && free > 0 && (
-        <PastelButton variant="mint" fullWidth disabled={busy} onClick={onJoin} className="mt-2 text-xs">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onJoin}
+          className="mt-2 w-full rounded-full border-2 border-ink bg-violet py-1.5 text-xs font-bold text-white disabled:opacity-40"
+        >
           {t.travel.join}
-        </PastelButton>
+        </button>
       )}
     </Details>
   );
@@ -172,19 +176,19 @@ function CarDetails({ car, me, busy, onJoin }: { car: Car; me: string | null; bu
 
 function BikeDetails({ bike }: { bike: Bike }) {
   return (
-    <Details title={`🚲 ${bike.rider.name}`}>
+    <Details title={bike.rider.name}>
       {bike.model && <div>{bike.model}</div>}
-      {bike.from && <div>📍 {bike.from.address}</div>}
-      {bike.departsAt && <div>🕐 {departure(bike.departsAt)}</div>}
-      {bike.note && <div>💬 {bike.note}</div>}
+      {bike.from && <div>{bike.from.address}</div>}
+      {bike.departsAt && <div className="font-extrabold">{departure(bike.departsAt)}</div>}
+      {bike.note && <div>{bike.note}</div>}
     </Details>
   );
 }
 
 function Details({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-w-[170px] space-y-1 break-words text-xs text-charcoal/80">
-      <div className="pr-4 text-sm font-bold text-charcoal">{title}</div>
+    <div className="min-w-[170px] space-y-1 break-words text-xs text-ink/80">
+      <div className="pr-4 text-sm font-bold text-ink">{title}</div>
       {children}
     </div>
   );

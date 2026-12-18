@@ -26,7 +26,7 @@ export default function PlanningPage() {
   const shown = tab === "lineup" ? lineup : planning;
 
   return (
-    <div className="min-h-screen bg-cream pb-10">
+    <div className="min-h-screen bg-sky pb-10">
       <PosterHeader />
 
       {weekend.lineup && hasPlanning && (
@@ -46,7 +46,7 @@ export default function PlanningPage() {
         (shown.failed ? (
           <LoadFailed onRetry={shown.reload} />
         ) : (
-          <div aria-hidden className="mx-4 h-64 animate-pulse rounded-3xl bg-pink/20" />
+          <div aria-hidden className="mx-4 h-64 animate-pulse rounded-3xl bg-ink/10" />
         ))}
 
       {tab === "lineup" && lineup.value && (
@@ -67,7 +67,7 @@ export default function PlanningPage() {
           ) : (
             <>
               {!planning.value.visible && (
-                <p className="mb-4 rounded-2xl bg-lavender/40 px-4 py-3 text-sm text-charcoal">
+                <p className="mb-4 rounded-sticker border-3 border-ink bg-violet/20 px-4 py-3 text-sm text-ink">
                   🔒 {t.planning.hiddenNote}
                 </p>
               )}
@@ -86,13 +86,13 @@ export default function PlanningPage() {
 }
 
 function Nothing({ children }: { children: React.ReactNode }) {
-  return <p className="py-14 text-center text-sm text-charcoal/70">{children}</p>;
+  return <p className="py-14 text-center text-sm text-ink/70">{children}</p>;
 }
 
 function ManageLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <p className="pt-6 text-center">
-      <Link href={href} className="text-sm text-charcoal underline underline-offset-2">
+      <Link href={href} className="text-sm text-ink underline underline-offset-2">
         {children}
       </Link>
     </p>

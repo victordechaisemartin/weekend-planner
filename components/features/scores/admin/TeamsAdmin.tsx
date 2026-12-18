@@ -19,24 +19,24 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
   const [category, setCategory] = useState<Category | "new" | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const isUsed = (id: string) => entries.some((e) => e.categoryId === id);
-  const card = "space-y-3 rounded-2xl bg-white px-4 py-3 shadow-sm";
+  const card = "sticker space-y-3 px-4 py-3";
 
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className="px-1 font-bold text-charcoal">{t.scores.teams}</h2>
+        <h2 className="px-1 font-bold text-ink">{t.scores.teams}</h2>
         <ul className="space-y-2">
           {teams.map((item) => (
             <li key={item.id} className={card}>
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  style={{ background: TEAM_COLORS[item.color].bg, borderColor: TEAM_COLORS[item.color].border }}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-lg"
+                  style={{ background: TEAM_COLORS[item.color].bg }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-3 border-ink text-lg"
                 >
                   {item.emoji}
                 </span>
-                <span className="min-w-0 flex-1 break-words text-sm font-bold text-charcoal">{item.name}</span>
+                <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink">{item.name}</span>
                 <ManageButtons
                   edit={t.scores.editTeam(item.name)}
                   remove={t.scores.removeTeam(item.name)}
@@ -56,25 +56,25 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
             </li>
           ))}
         </ul>
-        <PastelButton fullWidth onClick={() => setTeam("new")} className="text-charcoal">
+        <PastelButton fullWidth onClick={() => setTeam("new")}>
           {t.scores.addTeam}
         </PastelButton>
       </section>
 
       <section className="space-y-3">
         <div className="px-1">
-          <h2 className="font-bold text-charcoal">{t.scores.categories}</h2>
-          <p className="text-sm text-charcoal/70">{t.scores.categoriesHint}</p>
+          <h2 className="font-bold text-ink">{t.scores.categories}</h2>
+          <p className="text-sm text-ink/70">{t.scores.categoriesHint}</p>
         </div>
         <ul className="space-y-2">
           {categories.map((item) => (
             <li key={item.id} className={card}>
               <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1 break-words text-charcoal">
+                <div className="min-w-0 flex-1 break-words text-ink">
                   <p className="text-sm font-bold">
                     {item.emoji} {item.label}
                   </p>
-                  <p className="text-xs text-charcoal/70">{item.presets.map(t.scores.points).join(" · ")}</p>
+                  <p className="text-xs text-ink/70">{item.presets.map(t.scores.points).join(" · ")}</p>
                 </div>
                 <ManageButtons
                   edit={t.scores.editCategory(item.label)}
@@ -85,7 +85,7 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
               </div>
               {removing === item.id &&
                 (isUsed(item.id) ? (
-                  <p role="alert" className="text-sm font-semibold text-berry">
+                  <p role="alert" className="text-sm font-semibold text-tomato">
                     {t.scores.categoryUsed(item.label)}
                   </p>
                 ) : (

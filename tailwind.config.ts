@@ -13,6 +13,28 @@ const config: Config = {
         charcoal: "#2D2D2D",
         // For error messages: pink is too pale to read
         berry: "#A3305A",
+        // Toybox stickers palette
+        sky: "#BFE3FF",
+        ink: "#1A1A2E",
+        sun: "#FFD23F",
+        tomato: "#D2381C",
+        violet: "#7B5CFF",
+      },
+      borderWidth: {
+        "3": "3px",
+      },
+      borderRadius: {
+        sticker: "24px",
+        hero: "28px",
+      },
+      boxShadow: {
+        sticker: "5px 5px 0 #1A1A2E",
+        "sticker-lg": "6px 6px 0 #1A1A2E",
+        "sticker-press": "2px 2px 0 #1A1A2E",
+      },
+      fontFamily: {
+        display: ["var(--font-bagel)", "serif"],
+        body: ["var(--font-nunito)", "sans-serif"],
       },
       keyframes: {
         drift: { from: { transform: "translateX(-300px)" }, to: { transform: "translateX(calc(100vw + 300px))" } },

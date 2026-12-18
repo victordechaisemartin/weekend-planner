@@ -46,7 +46,7 @@ function Join({ account }: { account: Account }) {
           <button
             type="button"
             onClick={() => void account.signOut()}
-            className="text-charcoal/70 underline underline-offset-2"
+            className="text-ink/70 underline underline-offset-2"
           >
             {t.account.signOut}
           </button>

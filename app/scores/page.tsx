@@ -45,23 +45,23 @@ export default function ScoresPage() {
   const failed = scores.value ? shown : scores;
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-sky">
       <PageHeader title={t.scores.title} subtitle={t.scores.subtitle} />
 
       {scores.value && !visible && !isAdmin ? (
-        <p className="py-16 text-center text-sm text-charcoal/70">{t.scores.soon}</p>
+        <p className="py-16 text-center text-sm text-ink/70">{t.scores.soon}</p>
       ) : (
         <div className="space-y-6 px-4 pb-10">
           {TABS.length > 1 && <Tabs tabs={TABS} value={tab} onChange={setTab} small={TABS.length > 2} />}
           {scores.value && !visible && (
-            <p className="rounded-2xl bg-lavender/40 px-4 py-3 text-sm text-charcoal">🔒 {t.scores.hiddenNote}</p>
+            <p className="rounded-sticker border-3 border-ink bg-violet/20 px-4 py-3 text-sm text-ink">🔒 {t.scores.hiddenNote}</p>
           )}
 
           {scores.value === null || shown.value === null ? (
             failed.failed ? (
               <LoadFailed onRetry={failed.reload} />
             ) : (
-              <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-pink/20" />
+              <div aria-hidden className="h-48 animate-pulse rounded-sticker border-3 border-ink/20 bg-sun/20" />
             )
           ) : (
             <>
@@ -74,14 +74,14 @@ export default function ScoresPage() {
                 (bingo.value.length > 0 ? (
                   <BingoCard squares={bingo.value} />
                 ) : (
-                  <p className="py-14 text-center text-sm text-charcoal/70">{t.bingo.empty}</p>
+                  <p className="py-14 text-center text-sm text-ink/70">{t.bingo.empty}</p>
                 ))}
             </>
           )}
 
           {isAdmin && (
             <p className="text-center">
-              <Link href="/admin/scores" className="text-sm text-charcoal underline underline-offset-2">
+              <Link href="/admin/scores" className="text-sm text-ink underline underline-offset-2">
                 {t.scores.manage}
               </Link>
             </p>

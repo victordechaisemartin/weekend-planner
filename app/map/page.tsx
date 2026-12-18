@@ -12,10 +12,8 @@ import { weekend } from "@/weekend.config";
 type Tab = "travel" | "venue";
 
 const TABS: { value: Tab; label: string }[] = [
-  ...(weekend.pages.includes("cars") ? [{ value: "travel" as const, label: `🚗 ${t.map.travel}` }] : []),
-  ...(weekend.pages.includes("siteMap")
-    ? [{ value: "venue" as const, label: `${weekend.emoji} ${t.map.site}` }]
-    : []),
+  ...(weekend.pages.includes("cars") ? [{ value: "travel" as const, label: t.map.travel }] : []),
+  ...(weekend.pages.includes("siteMap") ? [{ value: "venue" as const, label: t.map.site }] : []),
 ];
 
 export default function MapPage() {
@@ -23,7 +21,7 @@ export default function MapPage() {
   const [tab, setTab] = useState<Tab | undefined>(TABS[0]?.value);
 
   return (
-    <div className="bg-cream">
+    <div className="bg-sky">
       <PageHeader
         title={t.map.title}
         subtitle={tab === "venue" ? weekend.place.name : t.map.subtitle}

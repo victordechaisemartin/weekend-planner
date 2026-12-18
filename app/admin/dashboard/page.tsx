@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Button from "@/components/ui/Button";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import SleepingForm from "@/components/features/sleeping/SleepingForm";
 import LoadFailed from "@/components/ui/LoadFailed";
+import { BellIcon, CarIcon, TentIcon, UserIcon, HouseIcon, BinIcon } from "@/components/ui/icons";
 import { useChanges } from "@/components/ui/useChanges";
 import { data } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
@@ -18,8 +20,6 @@ import { slug } from "@/lib/weekend";
 import { weekend } from "@/weekend.config";
 
 const DAY = 86_400_000;
-const action =
-  "flex w-full items-center justify-center gap-2 rounded-full px-4 py-4 text-base font-bold text-charcoal shadow-md transition-transform active:scale-95";
 
 export default function DashboardPage() {
   const { session } = useSession();
@@ -38,10 +38,10 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="break-words font-[family-name:var(--font-lilita)] text-3xl uppercase leading-tight text-charcoal">
+        <h1 className="break-words font-display text-3xl leading-tight text-ink">
           {t.dashboard.hello(me?.name ?? "")} {weekend.emoji}
         </h1>
-        <p className="mt-1 text-sm font-medium text-charcoal/75">
+        <p className="mt-1 text-sm font-semibold text-ink/60">
           {startsAt > now ? t.dashboard.startsIn(days) : t.dashboard.started}
         </p>
       </div>
@@ -51,14 +51,14 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 gap-3">
             <Stat
               href="/admin/guests"
-              emoji="🌸"
+              icon={<UserIcon size={20} />}
               value={guests.value.rows.length}
               label={t.dashboard.guests(guests.value.rows.length)}
             />
             {isOn("/cars") && (
               <Stat
                 href="/cars"
-                emoji="🚗"
+                icon={<CarIcon size={20} />}
                 value={guests.value.cars.length}
                 label={t.dashboard.cars(guests.value.cars.length)}
                 detail={t.news.freeSeats(allFreeSeats(guests.value.cars))}
@@ -67,7 +67,7 @@ export default function DashboardPage() {
             {isOn("/sleeping") && (
               <Stat
                 href="/sleeping"
-                emoji="⛺"
+                icon={<TentIcon size={20} />}
                 value={guests.value.places.length}
                 label={t.dashboard.sleeping(guests.value.places.length)}
                 detail={t.sleeping.free(allFreeBeds(guests.value.places))}
@@ -82,30 +82,37 @@ export default function DashboardPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3" aria-hidden>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-3xl bg-pink/20" />
+            <div key={i} className="h-28 animate-pulse rounded-sticker bg-ink/10" />
           ))}
         </div>
       )}
 
       <div className="space-y-3">
-        <Link href="/admin/announcements" className={`${action} bg-pink`}>
-          📢 {t.dashboard.postNews}
+        <Link href="/admin/announcements">
+          <Button variant="sun" fullWidth>
+            <BellIcon size={18} />
+            {t.dashboard.postNews}
+          </Button>
         </Link>
         {weekend.lineup && (
-          <Link href="/admin/lineup" className={`${action} bg-lavender`}>
-            {weekend.lineup.emoji} {t.dashboard.editLineup}
+          <Link href="/admin/lineup">
+            <Button variant="violet" fullWidth>
+              {weekend.lineup.emoji} {t.dashboard.editLineup}
+            </Button>
           </Link>
         )}
         {isOn("/sleeping") && weekend.sleeping.includes("room") && (
-          <button type="button" onClick={() => setAddingRoom(true)} className={`${action} bg-mint`}>
-            🏠 {t.dashboard.addRoom}
-          </button>
+          <Button variant="white" fullWidth onClick={() => setAddingRoom(true)}>
+            <HouseIcon size={18} />
+            {t.dashboard.addRoom}
+          </Button>
         )}
       </div>
 
-      <div className="space-y-3 border-t border-charcoal/10 pt-3">
-        <button
-          type="button"
+      <div className="space-y-3 border-t-2 border-ink/10 pt-3">
+        <Button
+          variant="white"
+          fullWidth
           disabled={downloading}
           onClick={async () => {
             setDownloading(true);
@@ -122,14 +129,14 @@ export default function DashboardPage() {
             downloadFile(`${slug(weekend.name)}-data.json`, new Blob([json], { type: "application/json" }));
             setDownloading(false);
           }}
-          className={`${action} bg-mint`}
         >
           {downloading ? t.dashboard.downloading : t.dashboard.download}
-        </button>
+        </Button>
         {!confirmWipe ? (
-          <button type="button" onClick={() => setConfirmWipe(true)} className={`${action} bg-pink/50`}>
+          <Button variant="tomato" fullWidth onClick={() => setConfirmWipe(true)}>
+            <BinIcon size={18} />
             {t.dashboard.wipeGuests}
-          </button>
+          </Button>
         ) : (
           <ConfirmPanel
             question={t.dashboard.wipeConfirm}
@@ -158,31 +165,29 @@ export default function DashboardPage() {
   );
 }
 
-const card = "flex min-h-28 flex-col justify-between gap-2 rounded-3xl bg-pink/20 p-4 text-charcoal shadow-sm";
-const small = "text-[11px] font-extrabold uppercase leading-snug tracking-wide text-charcoal/75";
+const card = "flex min-h-28 flex-col justify-between gap-2 rounded-sticker border-3 border-ink bg-sun p-4 shadow-sticker text-ink";
+const small = "text-[11px] font-extrabold uppercase leading-snug tracking-wide text-ink/70";
 
 function Stat({
   href,
-  emoji,
+  icon,
   value,
   label,
   detail,
 }: {
   href: string;
-  emoji: string;
+  icon: React.ReactNode;
   value: number;
   label: string;
   detail?: string;
 }) {
   return (
     <Link href={href} className={card}>
-      <span aria-hidden className="text-xl leading-none">
-        {emoji}
-      </span>
+      <span aria-hidden className="leading-none">{icon}</span>
       <span>
-        <span className="block text-3xl font-black leading-none tabular-nums">{value}</span>{" "}
+        <span className="block font-display text-3xl leading-none tabular-nums">{value}</span>{" "}
         <span className={`mt-1 block ${small}`}>{label}</span>
-        {detail && <span className="block text-xs text-charcoal/75">{detail}</span>}
+        {detail && <span className="block text-xs text-ink/60">{detail}</span>}
       </span>
     </Link>
   );
@@ -193,12 +198,10 @@ function LastNews({ dates }: { dates: string[] | undefined }) {
   const last = dates?.toSorted().at(-1);
   return (
     <Link href="/admin/announcements" className={card}>
-      <span aria-hidden className="text-xl leading-none">
-        📢
-      </span>
+      <BellIcon size={20} />
       <span className={small}>
         {dates && (last ? t.dashboard.lastNews : t.dashboard.noNews)}
-        {last && <span className="block text-sm normal-case tracking-normal text-charcoal">{timeAgo(last)}</span>}
+        {last && <span className="block text-sm normal-case tracking-normal text-ink">{timeAgo(last)}</span>}
       </span>
     </Link>
   );
@@ -207,31 +210,51 @@ function LastNews({ dates }: { dates: string[] | undefined }) {
 /** Who still has something to sort out */
 function Missing({ rows }: { rows: GuestRow[] }) {
   const lists = [
-    { emoji: "🚗", say: t.dashboard.noTravel, color: "bg-pink/25", who: (g: GuestRow) => isOn("/cars") && !g.travel },
-    { emoji: "⛺", say: t.dashboard.noBed, color: "bg-lavender/35", who: (g: GuestRow) => isOn("/sleeping") && !g.bed },
+    { key: "travel", icon: <CarIcon size={16} />, say: t.dashboard.noTravel, variant: "sky" as const, who: (g: GuestRow) => isOn("/cars") && !g.travel },
+    { key: "bed", icon: <TentIcon size={16} />, say: t.dashboard.noBed, variant: "sky" as const, who: (g: GuestRow) => isOn("/sleeping") && !g.bed },
     {
-      emoji: "🗓️",
+      key: "answer",
+      icon: null,
       say: t.dashboard.noAnswer,
-      color: "bg-mint/50",
+      variant: "tomato" as const,
       who: (g: GuestRow) => !moments.some((m) => g.moments.includes(m.key)),
     },
   ]
     .map((list) => ({ ...list, people: rows.filter(list.who) }))
     .filter((list) => list.people.length > 0);
 
-  if (lists.length === 0) return <p className="text-center text-sm text-charcoal/75">✅ {t.dashboard.allGood}</p>;
-  return lists.map(({ emoji, say, color, people }) => (
-    <section key={emoji} className={`rounded-3xl p-4 shadow-sm ${color}`}>
-      <h2 className="mb-2 text-sm font-bold text-charcoal">
-        <span aria-hidden>{emoji}</span> {say(people.length)}
-      </h2>
-      <ul className="flex flex-wrap gap-1.5">
-        {people.map((p) => (
-          <li key={p.id} className="break-words rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-charcoal">
-            {p.name}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ));
+  if (lists.length === 0)
+    return (
+      <p className="text-center text-sm font-semibold text-ink/60">
+        {t.dashboard.allGood}
+      </p>
+    );
+
+  return (
+    <>
+      {lists.map(({ key, icon, say, variant, people }) => (
+        <section
+          key={key}
+          className={`rounded-sticker border-3 border-ink p-4 shadow-sticker ${
+            variant === "tomato" ? "bg-tomato text-white" : "bg-sky text-ink"
+          }`}
+        >
+          <h2 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold">
+            {icon}
+            {say(people.length)}
+          </h2>
+          <ul className="flex flex-wrap gap-1.5">
+            {people.map((p) => (
+              <li
+                key={p.id}
+                className="break-words rounded-full border border-ink/20 bg-white px-2.5 py-0.5 text-xs font-semibold text-ink"
+              >
+                {p.name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
 }

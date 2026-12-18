@@ -33,17 +33,17 @@ export default function TournamentAdmin({
 
   const pools = [...poolNames(weekend.tournament?.pools ?? 1, pairs), null];
   const nameOf = (id: string) => pairs.find((p) => p.id === id)?.name ?? "";
-  const card = "space-y-3 rounded-2xl bg-white px-4 py-3 shadow-sm";
+  const card = "sticker space-y-3 px-4 py-3";
 
   const pairList = (
     <section className="space-y-3">
-      <h2 className="px-1 font-bold text-charcoal">{t.tournament.pairs}</h2>
+      <h2 className="px-1 font-bold text-ink">{t.tournament.pairs}</h2>
       {pools.map((pool) => {
         const inside = pairs.filter((p) => p.pool === pool);
         return (
           inside.length > 0 && (
             <div key={pool ?? "none"} className="space-y-2">
-              <h3 className="px-1 text-sm font-semibold text-charcoal/80">
+              <h3 className="px-1 text-sm font-semibold text-ink/70">
                 {pool ? t.tournament.pool(pool) : t.tournament.noPool}
               </h3>
               <ul className="space-y-2">
@@ -54,7 +54,7 @@ export default function TournamentAdmin({
                     <li key={p.id} className={card}>
                       <div className="flex items-center gap-3">
                         <div className="min-w-0 flex-1 space-y-1">
-                          <p className="break-words text-sm font-bold text-charcoal">{p.name}</p>
+                          <p className="break-words text-sm font-bold text-ink">{p.name}</p>
                           <TeamChip team={team}>
                             {team?.emoji} {team?.name}
                           </TeamChip>
@@ -88,23 +88,23 @@ export default function TournamentAdmin({
           {t.tournament.addPair}
         </PastelButton>
       ) : (
-        <p className="px-1 text-sm text-charcoal/80">{t.tournament.needTeams}</p>
+        <p className="px-1 text-sm text-ink/80">{t.tournament.needTeams}</p>
       )}
     </section>
   );
 
   const matchList = (
     <section className="space-y-3">
-      <h2 className="px-1 font-bold text-charcoal">{t.tournament.results}</h2>
+      <h2 className="px-1 font-bold text-ink">{t.tournament.results}</h2>
       {pairs.length > 1 ? (
-        <PastelButton fullWidth onClick={() => setMatch("new")} className="text-charcoal">
+        <PastelButton fullWidth onClick={() => setMatch("new")}>
           {t.tournament.addMatch}
         </PastelButton>
       ) : (
-        <p className="px-1 text-sm text-charcoal/80">{t.tournament.needPairs}</p>
+        <p className="px-1 text-sm text-ink/80">{t.tournament.needPairs}</p>
       )}
       {pairs.length > 1 && matches.length === 0 && (
-        <p className="px-1 text-sm text-charcoal/70">{t.tournament.noMatches}</p>
+        <p className="px-1 text-sm text-ink/70">{t.tournament.noMatches}</p>
       )}
       <ul className="space-y-2">
         {[...matches].reverse().map((m) => {
@@ -113,15 +113,15 @@ export default function TournamentAdmin({
           return (
             <li key={m.id} className={card}>
               <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1 break-words text-sm text-charcoal">
+                <div className="min-w-0 flex-1 break-words text-sm text-ink">
                   <p className="font-semibold">
                     {nameOf(m.pair1Id)}{" "}
-                    <span className="whitespace-nowrap font-black tabular-nums text-berry">
+                    <span className="whitespace-nowrap font-black tabular-nums text-tomato">
                       {m.completed ? `${m.score1} : ${m.score2}` : "–"}
                     </span>{" "}
                     {nameOf(m.pair2Id)}
                   </p>
-                  <p className="text-xs text-charcoal/70">
+                  <p className="text-xs text-ink/70">
                     {m.round === "pool" && pool ? t.tournament.pool(pool) : t.tournament.oneRound[m.round]}
                     {!m.completed && ` · ${t.tournament.upcoming}`}
                   </p>

@@ -6,7 +6,6 @@ import PinForm from "@/components/features/map/PinForm";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import LoadFailed from "@/components/ui/LoadFailed";
 import ManageButtons from "@/components/ui/ManageButtons";
-import PastelButton from "@/components/ui/PastelButton";
 import { useChanges } from "@/components/ui/useChanges";
 import { data, PHOTO_TYPES, type Pin } from "@/lib/data";
 import { useLive } from "@/lib/data/hooks";
@@ -29,7 +28,7 @@ export default function AdminMapPage() {
     return site.failed ? (
       <LoadFailed onRetry={site.reload} />
     ) : (
-      <div aria-hidden className="h-64 animate-pulse rounded-3xl bg-pink/20" />
+      <div aria-hidden className="h-64 animate-pulse rounded-sticker border-3 border-ink/20 bg-sun/20" />
     );
   }
 
@@ -45,15 +44,13 @@ export default function AdminMapPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-[family-name:var(--font-lilita)] text-2xl uppercase text-charcoal">
-          🗺️ {t.siteMap.title}
-        </h1>
-        <p className="mt-0.5 text-sm text-charcoal/70">{t.siteMap.intro}</p>
+        <h1 className="font-display text-2xl uppercase text-ink">{t.siteMap.title}</h1>
+        <p className="mt-0.5 text-sm text-ink/60">{t.siteMap.intro}</p>
       </div>
 
       {picture && (
         <>
-          <MapPicture picture={picture} onPick={(x, y) => setOpen({ x, y })} className="rounded-3xl shadow-sm">
+          <MapPicture picture={picture} onPick={(x, y) => setOpen({ x, y })} className="rounded-sticker border-3 border-ink shadow-sticker">
             {pins.map((pin) => (
               <button
                 key={pin.id}
@@ -70,11 +67,11 @@ export default function AdminMapPage() {
               </button>
             ))}
           </MapPicture>
-          <p className="text-center text-xs text-charcoal/70">{t.siteMap.tapToAdd}</p>
+          <p className="text-center text-xs text-ink/60">{t.siteMap.tapToAdd}</p>
         </>
       )}
 
-      <div className="space-y-3 rounded-3xl bg-white p-4 shadow-sm">
+      <div className="sticker space-y-3 p-4">
         <div className="flex flex-wrap gap-2">
           <input
             ref={input}
@@ -85,21 +82,26 @@ export default function AdminMapPage() {
             className="hidden"
             onChange={(e) => void choose(e.target.files?.[0])}
           />
-          <PastelButton variant="lavender" disabled={busy} onClick={() => input.current?.click()}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+            className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-sm font-bold text-ink shadow-sticker disabled:opacity-40"
+          >
             {busy ? t.siteMap.preparing : picture ? t.siteMap.changePicture : t.siteMap.choosePicture}
-          </PastelButton>
+          </button>
           {picture && (
             <button
               type="button"
               disabled={busy}
               onClick={() => setRemoving("picture")}
-              className="rounded-full border border-charcoal/30 px-4 py-2 text-sm font-semibold text-charcoal hover:bg-pink/15"
+              className="rounded-full border-3 border-ink bg-white px-4 py-2 text-sm font-bold text-ink hover:bg-sky disabled:opacity-40"
             >
               {t.siteMap.removePicture}
             </button>
           )}
         </div>
-        <p className="text-xs text-charcoal/70">{t.siteMap.notPrivate}</p>
+        <p className="text-xs text-ink/60">{t.siteMap.notPrivate}</p>
         {removing === "picture" && picture && (
           <ConfirmPanel
             question={t.siteMap.confirmRemovePicture}
@@ -116,18 +118,22 @@ export default function AdminMapPage() {
 
       {picture && (
         <>
-          <PastelButton fullWidth className="text-charcoal" onClick={() => setOpen(MIDDLE)}>
+          <button
+            type="button"
+            onClick={() => setOpen(MIDDLE)}
+            className="press w-full rounded-full border-3 border-ink bg-sun py-2.5 text-sm font-bold text-ink shadow-sticker"
+          >
             {t.siteMap.addPin}
-          </PastelButton>
-          {pins.length === 0 && <p className="text-center text-sm text-charcoal/70">{t.siteMap.noPins}</p>}
+          </button>
+          {pins.length === 0 && <p className="text-center text-sm text-ink/60">{t.siteMap.noPins}</p>}
           <ul className="space-y-2">
             {pins.map((pin) => (
-              <li key={pin.id} className="space-y-3 rounded-2xl bg-white px-4 py-2.5 shadow-sm">
+              <li key={pin.id} className="sticker space-y-3 px-4 py-2.5">
                 <div className="flex items-center gap-3">
                   <span aria-hidden className="text-xl">
                     {pin.emoji}
                   </span>
-                  <span className="min-w-0 flex-1 break-words text-sm font-semibold text-charcoal">{pin.name}</span>
+                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink">{pin.name}</span>
                   <ManageButtons
                     edit={t.siteMap.editPin(pin.name)}
                     remove={t.siteMap.removePin(pin.name)}

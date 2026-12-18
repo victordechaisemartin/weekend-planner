@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Button from "@/components/ui/Button";
 import CountChip from "@/components/features/admin/CountChip";
 import LoadFailed from "@/components/ui/LoadFailed";
 import { downloadCsv } from "@/lib/csv";
@@ -78,7 +79,7 @@ export default function AdminGuestsPage() {
     ) : (
       <div className="space-y-3" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-2xl bg-pink/15" />
+          <div key={i} className="h-20 animate-pulse rounded-sticker bg-ink/10" />
         ))}
       </div>
     );
@@ -108,7 +109,7 @@ export default function AdminGuestsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="font-[family-name:var(--font-lilita)] text-2xl uppercase text-charcoal">
+      <h1 className="font-display text-2xl text-ink">
         {weekend.emoji} {t.admin.guests}
       </h1>
 
@@ -128,8 +129,8 @@ export default function AdminGuestsPage() {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cn(
-                "rounded-full border px-4 py-2 text-sm font-semibold text-charcoal",
-                filter === f ? "border-pink bg-pink" : "border-charcoal/20 bg-white"
+                "press rounded-full border-3 border-ink px-4 py-2 text-sm font-extrabold shadow-sticker",
+                filter === f ? "bg-sun text-ink" : "bg-white text-ink"
               )}
             >
               {t.guestList[f]} · {count(isIn[f])}
@@ -139,9 +140,9 @@ export default function AdminGuestsPage() {
       )}
 
       {shown.length === 0 ? (
-        <p className="py-12 text-center text-sm text-charcoal/70">{t.guestList.nobody}</p>
+        <p className="py-12 text-center text-sm text-ink/60">{t.guestList.nobody}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="sticker divide-y-2 divide-ink/10 overflow-hidden">
           {shown.map((guest) => (
             <GuestCard key={guest.id} guest={guest} />
           ))}
@@ -149,19 +150,15 @@ export default function AdminGuestsPage() {
       )}
 
       {rows.length > 0 && (
-        <button
-          type="button"
-          onClick={() => exportCsv(rows)}
-          className="w-full rounded-full bg-mint py-3 text-sm font-bold text-charcoal shadow-md transition-all active:scale-95"
-        >
+        <Button variant="white" fullWidth onClick={() => exportCsv(rows)}>
           {t.guestList.export}
-        </button>
+        </Button>
       )}
     </div>
   );
 }
 
-const badge = "rounded-full px-2 py-0.5 text-xs font-semibold text-charcoal";
+const badge = "rounded-full border border-ink/15 px-2 py-0.5 text-xs font-semibold text-ink";
 
 function GuestCard({ guest }: { guest: GuestRow }) {
   const diets = DIETS.filter((diet) => guest.diets.includes(diet.key));
@@ -169,25 +166,25 @@ function GuestCard({ guest }: { guest: GuestRow }) {
   const emoji = guest.travel && "bike" in guest.travel ? "🚲" : "🚗";
 
   return (
-    <li className="space-y-1.5 rounded-2xl bg-white px-4 py-3 shadow-sm">
-      <h2 className="break-words font-bold text-charcoal">{guest.name}</h2>
+    <li className="space-y-1.5 px-4 py-3">
+      <h2 className="break-words font-extrabold text-ink">{guest.name}</h2>
       {(diets.length > 0 || drinks.length > 0 || guest.snores) && (
         <p className="flex flex-wrap gap-1">
           {diets.map((diet) => (
-            <span key={diet.key} className={`${badge} bg-mint/60`}>
+            <span key={diet.key} className={`${badge} bg-sky`}>
               {diet.emoji} {t.guestList.diets[diet.key]}
             </span>
           ))}
           {drinks.map((drink) => (
-            <span key={drink.key} className={`${badge} bg-lavender/40`}>
+            <span key={drink.key} className={`${badge} bg-sun`}>
               {drink.emoji} <span className="sr-only">{t.guestList.drinks[drink.key]} : </span>
               {t.profile.levels[guest[drink.key]]}
             </span>
           ))}
-          {guest.snores && <span className={`${badge} bg-charcoal/10`}>😴 {t.guestList.snores}</span>}
+          {guest.snores && <span className={`${badge} bg-ink/10`}>😴 {t.guestList.snores}</span>}
         </p>
       )}
-      <p className="flex flex-wrap gap-1.5 text-xs text-charcoal">
+      <p className="flex flex-wrap gap-1.5 text-xs text-ink">
         {isOn("/cars") && (
           <Where emoji={emoji} text={travelText(guest)} missing={t.guestList.noTravel} />
         )}
@@ -206,7 +203,7 @@ function GuestCard({ guest }: { guest: GuestRow }) {
 /** What is missing stands out, because the list is there to find it. */
 function Where({ emoji, text, missing }: { emoji: string; text?: string; missing: string }) {
   return (
-    <span className={cn("break-words rounded-full py-0.5", text ? "pr-2" : "bg-pink/40 px-2 font-semibold")}>
+    <span className={cn("break-words rounded-full py-0.5", text ? "pr-2" : "bg-tomato/15 border border-tomato/30 px-2 font-semibold text-tomato")}>
       <span aria-hidden>{emoji}</span> {text || missing}
     </span>
   );

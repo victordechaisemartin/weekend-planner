@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
-import PastelButton from "@/components/ui/PastelButton";
+import { CarIcon } from "@/components/ui/icons";
 import PeopleList from "@/components/ui/PeopleList";
 import { freeSeats, type Car } from "@/lib/data";
 import { t } from "@/lib/i18n";
@@ -13,11 +13,11 @@ export function SeatsBadge({ free }: { free: number }) {
   return (
     <span
       className={cn(
-        "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold text-charcoal",
-        free === 0 ? "bg-pink/40" : "bg-mint/60"
+        "inline-block rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-bold",
+        free === 0 ? "bg-tomato text-white" : "bg-sun text-ink"
       )}
     >
-      {free === 0 ? `🌺 ${t.travel.full}` : `🌱 ${t.news.freeSeats(free)}`}
+      {free === 0 ? t.travel.full : t.news.freeSeats(free)}
     </span>
   );
 }
@@ -44,9 +44,9 @@ export default function CarCard({ car, me, isAdmin, busy, onJoin, onLeave, onEdi
 
   return (
     <TravelCard
-      title={<>🚗 {t.travel.carOf(car.driver.name)}</>}
+      title={t.travel.carOf(car.driver.name)}
       badge={<SeatsBadge free={free} />}
-      color="pink"
+      icon={<CarIcon size={20} />}
       from={car.from}
       stops={car.stops}
       departsAt={car.departsAt}
@@ -96,19 +96,29 @@ export default function CarCard({ car, me, isAdmin, busy, onJoin, onLeave, onEdi
       )}
 
       {isDriver ? (
-        <p className="text-xs font-semibold text-charcoal/70">{t.travel.yourCar}</p>
+        <p className="text-xs font-bold text-ink/60">{t.travel.yourCar}</p>
       ) : isInside ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-charcoal">{t.travel.inside}</p>
-          <PastelButton variant="lavender" disabled={busy} onClick={() => me && onLeave(me)} className="px-5 text-xs">
+          <p className="text-sm font-bold text-ink">{t.travel.inside}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => me && onLeave(me)}
+            className="press rounded-full border-3 border-ink bg-sun px-5 py-1.5 text-xs font-bold text-ink shadow-sticker disabled:opacity-40"
+          >
             {t.travel.leave}
-          </PastelButton>
+          </button>
         </div>
       ) : (
         free > 0 && (
-          <PastelButton variant="mint" fullWidth disabled={busy || !me} onClick={onJoin}>
+          <button
+            type="button"
+            disabled={busy || !me}
+            onClick={onJoin}
+            className="press w-full rounded-full border-3 border-ink bg-violet py-2.5 text-sm font-bold text-white shadow-sticker disabled:opacity-40"
+          >
             {t.travel.join}
-          </PastelButton>
+          </button>
         )
       )}
     </TravelCard>

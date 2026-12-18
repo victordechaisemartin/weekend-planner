@@ -20,7 +20,7 @@ export default function TournamentView({ tournament, teams }: { tournament: Tour
   const pool = pools.includes(chosen) ? chosen : pools[0];
 
   if (pairs.length === 0) {
-    return <p className="py-14 text-center text-sm text-charcoal/70">{t.tournament.empty}</p>;
+    return <p className="py-14 text-center text-sm text-ink/70">{t.tournament.empty}</p>;
   }
 
   const teamOf = (pair?: Pair) => teams.find((team) => team.id === pair?.teamId);
@@ -32,14 +32,14 @@ export default function TournamentView({ tournament, teams }: { tournament: Tour
   return (
     <div className="space-y-8">
       {champion && (
-        <p className="break-words rounded-3xl bg-yellow px-5 py-4 text-center font-bold text-charcoal">
+        <p className="break-words rounded-sticker border-3 border-ink bg-sun px-5 py-4 text-center font-bold text-ink shadow-sticker">
           🏆 {t.tournament.winner(champion.name)}
         </p>
       )}
 
       {pairs.some((p) => p.pool) && (
         <section className="space-y-4">
-          <h2 className="px-1 font-bold text-charcoal">{t.tournament.pools}</h2>
+          <h2 className="px-1 font-bold text-ink">{t.tournament.pools}</h2>
           {pools.length > 1 && (
             <Tabs
               small
@@ -63,13 +63,13 @@ export default function TournamentView({ tournament, teams }: { tournament: Tour
 
       {knockout.length > 0 && (
         <section className="space-y-4">
-          <h2 className="px-1 font-bold text-charcoal">{t.tournament.knockout}</h2>
+          <h2 className="px-1 font-bold text-ink">{t.tournament.knockout}</h2>
           {KNOCKOUT.map((round) => {
             const games = knockout.filter((m) => m.round === round);
             return (
               games.length > 0 && (
                 <div key={round} className="space-y-2">
-                  <h3 className="px-1 text-sm font-semibold text-charcoal/80">{t.tournament.rounds[round]}</h3>
+                  <h3 className="px-1 text-sm font-semibold text-ink/80">{t.tournament.rounds[round]}</h3>
                   <ul className={cn("grid items-start gap-3", games.length > 1 && "grid-cols-2")}>
                     {games.map((m) => (
                       <KnockoutMatch key={m.id} match={m} pairOf={pairOf} teamOf={teamOf} />
@@ -83,12 +83,12 @@ export default function TournamentView({ tournament, teams }: { tournament: Tour
       )}
 
       <section className="space-y-3">
-        <h2 className="px-1 font-bold text-charcoal">{t.tournament.pairs}</h2>
+        <h2 className="px-1 font-bold text-ink">{t.tournament.pairs}</h2>
         {teams
           .filter((team) => pairs.some((p) => p.teamId === team.id))
           .map((team) => (
             <div key={team.id} className="space-y-1.5">
-              <h3 className="px-1 text-sm font-semibold text-charcoal/80">
+              <h3 className="px-1 text-sm font-semibold text-ink/80">
                 {team.emoji} {team.name}
               </h3>
               <ul className="flex flex-wrap gap-2">
@@ -123,7 +123,7 @@ function Pool({
 }) {
   const table = standings(pool, pairs, matches);
   if (table.length === 0) {
-    return <p className="py-6 text-center text-sm text-charcoal/70">{t.tournament.emptyPool}</p>;
+    return <p className="py-6 text-center text-sm text-ink/70">{t.tournament.emptyPool}</p>;
   }
   const withDraws = table.some((s) => s.draws > 0);
   const pairOf = (id: string) => pairs.find((pair) => pair.id === id);
@@ -132,9 +132,9 @@ function Pool({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
-        <table className="w-full table-fixed text-sm text-charcoal">
-          <thead className="bg-charcoal/5 text-xs">
+      <div className="overflow-hidden rounded-sticker border-3 border-ink bg-white shadow-sticker">
+        <table className="w-full table-fixed text-sm text-ink">
+          <thead className="bg-ink/5 text-xs">
             <tr>
               <th scope="col" className="px-4 py-2 text-left">
                 {t.tournament.pair}
@@ -147,7 +147,7 @@ function Pool({
           </thead>
           <tbody>
             {table.map((s) => (
-              <tr key={s.pair.id} className="border-t border-charcoal/10">
+              <tr key={s.pair.id} className="border-t border-ink/10">
                 <th
                   scope="row"
                   style={{ color: TEAM_COLORS[teamOf(s.pair)?.color ?? "white"].text }}
@@ -171,11 +171,11 @@ function Pool({
       {matches.length > 0 && (
         <ul aria-label={t.tournament.results} className="space-y-2">
           {matches.map((m) => (
-            <li key={m.id} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-sm">
+            <li key={m.id} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-sticker border-3 border-ink bg-white px-3 py-2 shadow-sticker">
               <span className="min-w-0 text-right">
                 <TeamChip team={teamOf(pairOf(m.pair1Id))}>{pairOf(m.pair1Id)?.name}</TeamChip>
               </span>
-              <span className="whitespace-nowrap text-center text-sm font-black tabular-nums text-charcoal">
+              <span className="whitespace-nowrap text-center text-sm font-black tabular-nums text-ink">
                 {m.completed ? `${m.score1} : ${m.score2}` : <span className="text-xs font-semibold">{t.tournament.upcoming}</span>}
               </span>
               <span className="min-w-0">
@@ -213,7 +213,7 @@ function KnockoutMatch({
     { id: match.pair2Id, score: match.score2 },
   ];
   return (
-    <li className="relative overflow-hidden rounded-2xl bg-white text-sm text-charcoal shadow-sm">
+    <li className="relative overflow-hidden rounded-sticker border-3 border-ink bg-white text-sm text-ink shadow-sticker">
       {sides.map(({ id, score }) => {
         const pair = pairOf(id);
         const { bg, text } = TEAM_COLORS[teamOf(pair)?.color ?? "white"];
@@ -222,7 +222,7 @@ function KnockoutMatch({
             key={id}
             style={id === winner ? { background: bg, color: text } : undefined}
             className={cn(
-              "flex items-center justify-between gap-2 border-b border-charcoal/10 px-3 py-2.5",
+              "flex items-center justify-between gap-2 border-b border-ink/10 px-3 py-2.5",
               id === winner && "font-bold"
             )}
           >
@@ -232,7 +232,7 @@ function KnockoutMatch({
         );
       })}
       {!match.completed && (
-        <p className="bg-charcoal/5 py-1 text-center text-xs text-charcoal/70">{t.tournament.upcoming}</p>
+        <p className="bg-sun/30 py-1 text-center text-xs text-ink/70">{t.tournament.upcoming}</p>
       )}
     </li>
   );

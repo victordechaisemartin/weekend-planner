@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
+import { BikeIcon } from "@/components/ui/icons";
 import type { Bike } from "@/lib/data";
 import { t } from "@/lib/i18n";
 import TravelCard from "./TravelCard";
@@ -23,11 +24,11 @@ export default function BikeCard({ bike, me, isAdmin, busy, onEdit, onRemove }: 
     <TravelCard
       title={
         <>
-          🚲 {bike.rider.name}
-          {bike.model && <span className="font-normal text-charcoal/70"> · {bike.model}</span>}
+          {bike.rider.name}
+          {bike.model && <span className="font-semibold text-ink/60"> · {bike.model}</span>}
         </>
       }
-      color="lavender"
+      icon={<BikeIcon size={20} />}
       from={bike.from}
       departsAt={bike.departsAt}
       note={bike.note}
@@ -51,7 +52,7 @@ export default function BikeCard({ bike, me, isAdmin, busy, onEdit, onRemove }: 
           onCancel={() => setAsking(false)}
         />
       )}
-      {isMine && <p className="text-xs font-semibold text-charcoal/70">{t.travel.yourBike}</p>}
+      {isMine && <p className="text-xs font-bold text-ink/60">{t.travel.yourBike}</p>}
     </TravelCard>
   );
 }

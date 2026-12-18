@@ -7,7 +7,7 @@ export default function TeamChip({ team, children }: { team?: Team; children: Re
   return (
     <span
       style={{ background: bg, color: text, borderColor: border }}
-      className="inline-block max-w-full break-words rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+      className="inline-block max-w-full break-words rounded-full border-3 border-ink px-2.5 py-0.5 text-xs font-semibold"
     >
       {children}
     </span>

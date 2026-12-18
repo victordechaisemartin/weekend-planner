@@ -3,7 +3,22 @@
 @tailwind utilities;
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito), Arial, sans-serif;
+}
+
+@layer components {
+  .sticker {
+    @apply rounded-sticker border-3 border-ink shadow-sticker bg-white;
+  }
+  .sticker-tilt-left {
+    @apply motion-safe:-rotate-[2deg];
+  }
+  .sticker-tilt-right {
+    @apply motion-safe:rotate-[2deg];
+  }
+  .press {
+    @apply active:translate-x-[2px] active:translate-y-[2px] active:shadow-sticker-press transition-[box-shadow,transform] duration-75;
+  }
 }
 
 /* Cards rise into place as they scroll into view, where the browser can do it. */

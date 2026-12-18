@@ -26,7 +26,7 @@ export default function BingoCard({
             <li
               key={level}
               style={{ background: bg, borderColor: border, color: text }}
-              className="rounded-full border px-2.5 py-1 text-xs font-bold"
+              className="rounded-full border-3 border-ink px-2.5 py-1 text-xs font-bold"
             >
               {emoji} {t.bingo.levels[level]} · {t.scores.points(points)}
             </li>
@@ -37,11 +37,11 @@ export default function BingoCard({
       <ul className="grid grid-cols-5 gap-1.5">
         {Array.from({ length: BINGO_SIZE }, (_, position) => {
           const square = squares.find((s) => s.position === position);
-          const look = "flex min-h-[76px] w-full flex-col items-center justify-center gap-0.5 rounded-xl border p-1 text-center";
+          const look = "flex min-h-[76px] w-full flex-col items-center justify-center gap-0.5 rounded-xl border-3 p-1 text-center";
           const style = square && {
-            background: square.isBonus ? "#F4A7B9" : LEVELS[square.difficulty].bg,
-            borderColor: square.isBonus ? "#2D2D2D" : LEVELS[square.difficulty].border,
-            color: square.isBonus ? "#2D2D2D" : LEVELS[square.difficulty].text,
+            background: square.isBonus ? "#FFD23F" : LEVELS[square.difficulty].bg,
+            borderColor: "#1A1A2E",
+            color: square.isBonus ? "#1A1A2E" : LEVELS[square.difficulty].text,
           };
           const content = square && (
             <>
@@ -63,12 +63,12 @@ export default function BingoCard({
                   aria-label={`${t.bingo.square(position + 1)} : ${square?.label ?? t.bingo.emptySquare}`}
                   onClick={() => onPick(position)}
                   style={style}
-                  className={cn(look, !square && "border-2 border-dashed border-charcoal/25 text-xl text-charcoal/60")}
+                  className={cn(look, !square && "border-2 border-dashed border-ink/25 text-xl text-ink/60")}
                 >
                   {content ?? "+"}
                 </button>
               ) : (
-                <div style={style} className={cn(look, !square && "border-charcoal/10")}>
+                <div style={style} className={cn(look, !square && "border-ink/10")}>
                   {content}
                 </div>
               )}

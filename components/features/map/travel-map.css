@@ -5,29 +5,33 @@
   filter: grayscale(0.75) brightness(1.06) opacity(0.75);
 }
 .travel-map.leaflet-container {
-  background: #f3ece4;
+  background: #bfe3ff;
   font: inherit;
 }
 .travel-map .leaflet-popup-content-wrapper {
   border-radius: 20px;
-  background: #fff8f0;
+  background: #ffffff;
+  border: 3px solid #1a1a2e;
+  box-shadow: 5px 5px 0 #1a1a2e;
 }
-.travel-map .leaflet-popup-tip {
-  background: #fff8f0;
+.travel-map .leaflet-popup-tip-container {
+  display: none;
 }
 .travel-map .leaflet-popup-content {
-  margin: 16px 18px;
+  margin: 14px 16px;
 }
 .travel-map .leaflet-tooltip {
-  border: 1px solid rgba(45, 45, 45, 0.2);
+  border: 2px solid #1a1a2e;
   border-radius: 100px;
   padding: 1px 8px;
-  color: #2d2d2d;
+  background: #ffffff;
+  color: #1a1a2e;
   font-size: 11px;
   font-weight: 700;
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-shadow: 2px 2px 0 #1a1a2e;
 }
 /* Names above markers stay narrower than the space between two markers. */
 .travel-map .leaflet-tooltip.name {
@@ -38,6 +42,6 @@
   display: none;
 }
 .travel-map .leaflet-marker-icon:focus-visible {
-  outline: 3px solid #2d2d2d;
+  outline: 3px solid #1a1a2e;
   border-radius: 100px;
 }

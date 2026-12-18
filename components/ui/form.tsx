@@ -368,7 +368,7 @@ export function SubmitButton({ children, disabled }: { children: ReactNode; disa
     <button
       type="submit"
       disabled={disabled}
-      className="w-full rounded-full bg-pink py-3 text-sm font-bold text-charcoal shadow-[0_4px_14px_0_rgba(244,167,185,0.45)] transition-all hover:brightness-105 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+      className="w-full rounded-sticker border-3 border-ink shadow-sticker press bg-sun py-3 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -377,7 +377,7 @@ export function SubmitButton({ children, disabled }: { children: ReactNode; disa
 
 export function FormError({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="text-sm font-semibold text-berry">
+    <p role="alert" className="text-sm font-semibold text-tomato">
       {children}
     </p>
   );

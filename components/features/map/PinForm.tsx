@@ -54,11 +54,11 @@ export default function PinForm({
         />
 
         <div className="space-y-2">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-charcoal/70">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink/60">
             {t.siteMap.position}{" "}
             <span className="font-medium normal-case tracking-normal">({t.siteMap.positionHint})</span>
           </p>
-          <MapPicture picture={picture} onPick={(x, y) => set({ x, y })} className="rounded-2xl">
+          <MapPicture picture={picture} onPick={(x, y) => set({ x, y })} className="rounded-sticker border-3 border-ink">
             <span className="pointer-events-none absolute" style={pinStyle(draft)}>
               <PinMark pin={{ ...draft, emoji: draft.emoji || "📍" }} />
             </span>
@@ -94,7 +94,7 @@ export default function PinForm({
 function Slider({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-3 text-xs text-charcoal/80">
+    <div className="flex items-center gap-3 text-xs text-ink/80">
       <label htmlFor={id} className="w-28 shrink-0">
         {label}
       </label>
@@ -106,7 +106,7 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
         step={0.005}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-8 min-w-0 flex-1 accent-charcoal"
+        className="h-8 min-w-0 flex-1 accent-ink"
       />
     </div>
   );

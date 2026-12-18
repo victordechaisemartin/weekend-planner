@@ -1,20 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import Mascot from "@/components/ui/Mascot";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import ManageButtons from "@/components/ui/ManageButtons";
 import PastelButton from "@/components/ui/PastelButton";
 import PeopleList from "@/components/ui/PeopleList";
 import { freeBeds, type Sleeper, type SleepingPlace } from "@/lib/data";
 import { t } from "@/lib/i18n";
-import { SLEEPING_EMOJI } from "@/lib/sleeping";
+import { SLEEPING_ICON } from "@/lib/sleeping";
 import { cn } from "@/lib/utils";
 
-const COLORS: Record<SleepingPlace["kind"], string> = {
-  tent: "border-lavender",
-  van: "border-mint",
-  room: "border-pink",
-  other: "border-yellow",
+/** Card background and text colour by kind */
+const KIND_BG: Record<SleepingPlace["kind"], string> = {
+  tent: "bg-violet",
+  van: "bg-sun",
+  room: "bg-white",
+  other: "bg-sky",
+};
+const KIND_TEXT: Record<SleepingPlace["kind"], string> = {
+  tent: "text-white",
+  van: "text-ink",
+  room: "text-ink",
+  other: "text-ink",
 };
 
 type Props = {
@@ -53,24 +61,40 @@ export default function SleepingCard({
   const canManage = isAdmin || place.host.id === me;
   const others = place.sleepers.filter((s) => s.id !== me).length;
 
+  const KindIcon = SLEEPING_ICON[place.kind];
+  const bg = KIND_BG[place.kind];
+  const textColor = KIND_TEXT[place.kind];
+  const subTextColor = place.kind === "tent" ? "text-white/70" : "text-ink/70";
+
   return (
-    <article className={cn("space-y-3 rounded-3xl border-l-4 bg-white p-5 shadow-sm", COLORS[place.kind])}>
+    <article
+      className={cn(
+        "space-y-3 rounded-sticker border-3 border-ink shadow-sticker p-5",
+        bg
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1.5">
-          <h3 className="break-words font-bold text-charcoal">
-            <span role="img" aria-label={t.sleeping.kinds[place.kind]}>
-              {SLEEPING_EMOJI[place.kind]}
-            </span>{" "}
-            {place.name}
-          </h3>
-          <p className="break-words text-xs text-charcoal/70">{t.sleeping.by(place.host.name)}</p>
+          {/* Kind icon badge */}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border-3 border-ink bg-white">
+              <KindIcon size={14} />
+            </span>
+            <h3 className={cn("break-words font-bold text-base", textColor)}>
+              {place.name}
+            </h3>
+          </span>
+          <p className={cn("break-words text-xs font-semibold", subTextColor)}>
+            {t.sleeping.by(place.host.name)}
+          </p>
+          {/* Free / full badge */}
           <span
             className={cn(
-              "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold text-charcoal",
-              free === 0 ? "bg-pink/40" : "bg-mint/60"
+              "inline-block rounded-full border-3 border-ink px-2.5 py-0.5 text-xs font-semibold",
+              free === 0 ? "bg-ink text-white" : "bg-sun text-ink"
             )}
           >
-            {free === 0 ? `🌺 ${t.sleeping.full}` : `🌼 ${t.sleeping.free(free)}`}
+            {free === 0 ? t.sleeping.full : t.sleeping.free(free)}
           </span>
         </div>
         {/* A host who is no longer an admin cannot change a room. */}
@@ -89,8 +113,9 @@ export default function SleepingCard({
         people={place.sleepers}
         detail={(s) =>
           s.snores && (
-            <span className="ml-1 whitespace-nowrap rounded-full bg-lavender/50 px-2 py-0.5 text-xs font-semibold">
-              😴 {t.sleeping.snores}
+            <span className="ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-ink/30 px-2 py-0.5 text-xs font-semibold bg-white/60">
+              <Mascot size={14} awake={false} />
+              {t.sleeping.snores}
             </span>
           )
         }
@@ -132,7 +157,7 @@ export default function SleepingCard({
 
       {isInside && me ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-charcoal">{t.sleeping.inside}</p>
+          <p className={cn("text-sm font-semibold", textColor)}>{t.sleeping.inside}</p>
           <PastelButton variant="lavender" disabled={busy} onClick={() => onLeave(me)} className="px-5 text-xs">
             {t.sleeping.leave}
           </PastelButton>

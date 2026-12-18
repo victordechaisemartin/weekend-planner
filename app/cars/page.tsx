@@ -8,7 +8,6 @@ import CarCard from "@/components/features/cars/CarCard";
 import CarForm from "@/components/features/cars/CarForm";
 import LoadFailed from "@/components/ui/LoadFailed";
 import PageHeader from "@/components/ui/PageHeader";
-import PastelButton from "@/components/ui/PastelButton";
 import { useChanges } from "@/components/ui/useChanges";
 import { data, freeSeats, type Bike, type Car } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
@@ -33,26 +32,26 @@ export default function CarsPage() {
   const iRide = bikes.value?.some((b) => b.rider.id === me);
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-sky">
       <PageHeader title={t.travel.title} subtitle={t.travel.subtitle} />
 
       <div className="space-y-4 px-4 pb-10">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-charcoal">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink">
           {cars.value && cars.value.length > 0 && (
             <>
-              <span className="rounded-full bg-mint/60 px-3 py-1.5">🚗 {t.travel.cars(cars.value.length)}</span>
-              <span className="rounded-full bg-mint/60 px-3 py-1.5">🌱 {t.news.freeSeats(free)}</span>
+              <span className="rounded-full border-2 border-ink bg-sun px-3 py-1.5">{t.travel.cars(cars.value.length)}</span>
+              <span className="rounded-full border-2 border-ink bg-white px-3 py-1.5">{t.news.freeSeats(free)}</span>
             </>
           )}
-          <Link href="/map" className="ml-auto rounded-full px-1 py-1.5 underline underline-offset-2">
-            🗺️ {t.travel.seeMap}
+          <Link href="/map" className="ml-auto rounded-full border-2 border-ink bg-white px-3 py-1.5 font-bold text-ink no-underline">
+            {t.travel.seeMap}
           </Link>
         </div>
 
         {cars.value === null && !cars.failed && <Loading />}
         {cars.value === null && cars.failed && <LoadFailed onRetry={cars.reload} />}
         {cars.value?.length === 0 && (
-          <p className="py-10 text-center text-sm text-charcoal/70">{t.travel.noCars}</p>
+          <p className="py-10 text-center text-sm text-ink/60">{t.travel.noCars}</p>
         )}
         {cars.value?.map((car) => (
           <CarCard
@@ -73,16 +72,20 @@ export default function CarsPage() {
           />
         ))}
         {cars.value && me && (
-          <PastelButton fullWidth onClick={() => setOpen({ car: "new" })} className="text-charcoal">
+          <button
+            type="button"
+            onClick={() => setOpen({ car: "new" })}
+            className="press w-full rounded-full border-3 border-ink bg-sun py-2.5 text-sm font-bold text-ink shadow-sticker"
+          >
             {iDrive ? t.travel.addAnotherCar : t.travel.addCar}
-          </PastelButton>
+          </button>
         )}
 
         <section className="space-y-4 pt-4">
-          <h2 className="font-bold text-charcoal">{t.travel.bikes}</h2>
+          <h2 className="font-extrabold text-ink">{t.travel.bikes}</h2>
           {bikes.value === null && bikes.failed && <LoadFailed onRetry={bikes.reload} />}
           {bikes.value?.length === 0 && (
-            <p className="text-center text-sm text-charcoal/70">{t.travel.noBikes}</p>
+            <p className="text-center text-sm text-ink/60">{t.travel.noBikes}</p>
           )}
           {bikes.value?.map((bike) => (
             <BikeCard
@@ -96,9 +99,13 @@ export default function CarsPage() {
             />
           ))}
           {bikes.value && me && !iRide && (
-            <PastelButton variant="lavender" fullWidth onClick={() => setOpen({ bike: "new" })}>
+            <button
+              type="button"
+              onClick={() => setOpen({ bike: "new" })}
+              className="press w-full rounded-full border-3 border-ink bg-violet py-2.5 text-sm font-bold text-white shadow-sticker"
+            >
               {t.travel.addBike}
-            </PastelButton>
+            </button>
           )}
         </section>
       </div>
@@ -138,7 +145,7 @@ function Loading() {
   return (
     <div className="space-y-4" aria-hidden>
       {[0, 1].map((i) => (
-        <div key={i} className="h-48 animate-pulse rounded-3xl bg-pink/20" />
+        <div key={i} className="h-48 animate-pulse rounded-sticker border-3 border-ink/20 bg-sun/20" />
       ))}
     </div>
   );

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import ArtistForm from "@/components/features/lineup/ArtistForm";
+import Button from "@/components/ui/Button";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import LoadFailed from "@/components/ui/LoadFailed";
 import ManageButtons from "@/components/ui/ManageButtons";
-import PastelButton from "@/components/ui/PastelButton";
 import { useChanges } from "@/components/ui/useChanges";
 import { data, type Artist } from "@/lib/data";
 import { useLive } from "@/lib/data/hooks";
@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { weekend } from "@/weekend.config";
 
-const arrow = "h-9 w-9 rounded-full bg-charcoal/10 text-sm font-bold text-charcoal disabled:opacity-30";
+const arrow = "h-9 w-9 rounded-full border-2 border-ink bg-white text-sm font-bold text-ink disabled:opacity-30";
 
 export default function AdminLineupPage() {
   const lineup = useLive(data.lineup.list, data.lineup.subscribe);
@@ -26,29 +26,29 @@ export default function AdminLineupPage() {
     return lineup.failed ? (
       <LoadFailed onRetry={lineup.reload} />
     ) : (
-      <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-pink/20" />
+      <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-ink/10" />
     );
   }
 
   const artists = lineup.value;
   return (
     <div className="space-y-4">
-      <PastelButton fullWidth onClick={() => setOpen("new")} className="text-charcoal">
+      <Button variant="sun" fullWidth onClick={() => setOpen("new")}>
         {t.lineup.add}
-      </PastelButton>
+      </Button>
 
       {artists.length === 0 && (
         <div className="space-y-1 py-14 text-center">
-          <p className="font-bold text-charcoal">{t.lineup.empty}</p>
-          <p className="text-sm text-charcoal/70">{t.lineup.emptyHint}</p>
+          <p className="font-bold text-ink">{t.lineup.empty}</p>
+          <p className="text-sm text-ink/70">{t.lineup.emptyHint}</p>
         </div>
       )}
 
       <ul className="space-y-3">
         {artists.map((artist, i) => (
-          <li key={artist.id} className="space-y-3 rounded-3xl bg-white p-4 shadow-sm">
+          <li key={artist.id} className="space-y-3 rounded-sticker border-3 border-ink shadow-sticker bg-white p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-lavender/40 text-xl">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sticker border-2 border-ink bg-sun text-xl">
                 {artist.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={artist.photo} alt="" className="h-full w-full object-cover" />
@@ -56,10 +56,10 @@ export default function AdminLineupPage() {
                   <span aria-hidden>{weekend.lineup?.emoji ?? weekend.emoji}</span>
                 )}
               </div>
-              <div className="min-w-0 flex-1 break-words text-charcoal">
+              <div className="min-w-0 flex-1 break-words text-ink">
                 <h2 className="text-sm font-bold leading-tight">{artist.name}</h2>
-                {artist.alias && <p className="text-xs italic text-charcoal/70">{artist.alias}</p>}
-                {artist.style && <p className="text-xs text-charcoal/70">{artist.style}</p>}
+                {artist.alias && <p className="text-xs italic text-ink/70">{artist.alias}</p>}
+                {artist.style && <p className="text-xs text-ink/70">{artist.style}</p>}
               </div>
               <button
                 type="button"
@@ -74,8 +74,8 @@ export default function AdminLineupPage() {
                   )
                 }
                 className={cn(
-                  "shrink-0 rounded-full px-3 py-2 text-xs font-bold text-charcoal",
-                  artist.revealed ? "bg-pink" : "bg-charcoal/10"
+                  "shrink-0 rounded-full border-2 border-ink px-3 py-2 text-xs font-bold text-ink",
+                  artist.revealed ? "bg-sun" : "bg-white"
                 )}
               >
                 {artist.revealed ? t.lineup.revealed : t.lineup.hidden}

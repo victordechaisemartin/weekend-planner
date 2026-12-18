@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import MapPicture, { PinMark, pinStyle } from "./MapPicture";
 
 const button =
-  "flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg font-bold text-charcoal shadow disabled:text-charcoal/40";
+  "press flex h-10 w-10 items-center justify-center rounded-full border-3 border-ink bg-white text-lg font-bold text-ink shadow-sticker disabled:opacity-40 disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-sticker";
 
 /** The venue, to look at closely with two fingers, a trackpad or the buttons */
 export default function SiteMap({
@@ -36,7 +36,7 @@ export default function SiteMap({
         <>
           <TransformComponent
             wrapperStyle={{ width: "100%", touchAction: isWhole ? "pan-y" : "none" }}
-            wrapperClass="rounded-3xl shadow-sm"
+            wrapperClass="rounded-sticker border-3 border-ink shadow-sticker"
             contentStyle={{ width: "100%" }}
           >
             <MapPicture picture={picture}>

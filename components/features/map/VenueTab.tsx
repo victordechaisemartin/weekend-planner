@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import LoadFailed from "@/components/ui/LoadFailed";
-import PastelButton from "@/components/ui/PastelButton";
 import { data, type Picture, type Pin } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
 import { downloadFile } from "@/lib/download";
@@ -34,7 +33,7 @@ export default function VenueTab({ onMessage }: { onMessage: (text: string) => v
     return site.failed ? (
       <LoadFailed onRetry={site.reload} />
     ) : (
-      <div aria-hidden className="h-64 animate-pulse rounded-3xl bg-pink/20" />
+      <div aria-hidden className="h-64 animate-pulse rounded-sticker border-3 border-ink/20 bg-sun/20" />
     );
   }
 
@@ -43,16 +42,21 @@ export default function VenueTab({ onMessage }: { onMessage: (text: string) => v
     <>
       {picture ? (
         <SiteMap picture={picture} pins={pins}>
-          <PastelButton variant="mint" disabled={busy} onClick={() => void download(picture, pins)} className="px-4">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void download(picture, pins)}
+            className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-sm font-bold text-ink shadow-sticker disabled:opacity-40"
+          >
             {busy ? t.siteMap.preparing : t.siteMap.download}
-          </PastelButton>
+          </button>
         </SiteMap>
       ) : (
-        <p className="py-14 text-center text-sm text-charcoal/70">{t.siteMap.soon}</p>
+        <p className="py-14 text-center text-sm text-ink/60">{t.siteMap.soon}</p>
       )}
       {isAdmin && (
         <p className="text-center">
-          <Link href="/admin/map" className="text-sm text-charcoal underline underline-offset-2">
+          <Link href="/admin/map" className="text-sm font-bold text-ink underline underline-offset-2">
             {t.siteMap.manage}
           </Link>
         </p>

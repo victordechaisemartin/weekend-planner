@@ -25,7 +25,7 @@ export function AddressField({
         onChange={(e) => onChange(e.target.value)}
         error={error}
       />
-      <p className="mt-1.5 text-xs leading-snug text-charcoal/70">{t.travel.fromHelp}</p>
+      <p className="mt-1.5 text-xs leading-snug text-ink/60">{t.travel.fromHelp}</p>
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function DateAndTime({
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-xs font-semibold text-berry">
+        <p role="alert" className="mt-1.5 text-xs font-semibold text-tomato">
           {error}
         </p>
       )}

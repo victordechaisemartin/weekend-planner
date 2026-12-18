@@ -31,23 +31,18 @@ export default function ProfilePage() {
   }
 
   const guestId = session?.status === "ready" ? session.guest.id : null;
-  const details = "text-xs font-semibold uppercase tracking-[0.2em] text-charcoal/60";
 
   return (
-    <div className="min-h-screen bg-cream pb-10">
-      <header className="space-y-1.5 px-6 pt-10 pb-5">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-charcoal/60">
-          {t.profile.invited}
+    <div className="min-h-screen bg-sky pb-10">
+      <div className="max-w-sm mx-auto px-4 pt-10 pb-6 flex flex-col items-center gap-2">
+        <EventTitle as="h1" className="font-display text-3xl text-ink text-center" />
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink/60">
+          {formatDate(event, locale)} · {formatTime(event, locale)} · {weekend.place.name}
         </p>
-        <EventTitle as="h1" className="text-3xl" />
-        <p className={details}>
-          {formatDate(event, locale)} · {formatTime(event, locale)}
-        </p>
-        <p className={details}>{weekend.place.name}</p>
-      </header>
+      </div>
 
-      <div className="px-4">
-        <div className="space-y-5 rounded-3xl bg-white p-6 shadow-sm">
+      <div className="max-w-sm mx-auto px-4">
+        <div className="sticker p-6 space-y-5">
           {profile.value && guestId ? (
             // A new key starts the form again when the saved answers change
             // elsewhere: another tab, another guest or a reset of the demo.
@@ -59,7 +54,7 @@ export default function ProfilePage() {
           ) : profile.failed ? (
             <LoadFailed onRetry={profile.reload} />
           ) : (
-            <div className="h-96 animate-pulse rounded-2xl bg-pink/15" aria-hidden />
+            <div className="h-96 animate-pulse rounded-sticker bg-sky/50" aria-hidden />
           )}
 
           {data.account && (
@@ -67,7 +62,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => void data.account?.signOut()}
-                className="text-sm text-charcoal/70 underline underline-offset-2"
+                className="text-sm text-ink/70 underline underline-offset-2"
               >
                 {t.account.signOut}
               </button>
@@ -77,9 +72,9 @@ export default function ProfilePage() {
           {isAdmin && (
             <Link
               href="/admin"
-              className="block rounded-2xl bg-charcoal/10 py-3 text-center text-sm font-semibold text-charcoal transition-colors hover:bg-charcoal/15"
+              className="block rounded-sticker border-3 border-ink bg-ink/10 py-3 text-center text-sm font-semibold text-ink transition-colors hover:bg-ink/15"
             >
-              ⚙️ {t.profile.admin}
+              {t.profile.admin}
             </Link>
           )}
         </div>
@@ -127,7 +122,7 @@ function ProfileForm({
       }}
       className="space-y-5"
     >
-      <p className="break-words font-[family-name:var(--font-lilita)] text-2xl leading-snug text-charcoal">
+      <p className="break-words font-display text-2xl leading-snug text-ink">
         {t.profile.hello(draft.name.trim())} {weekend.emoji}
       </p>
 
@@ -168,14 +163,14 @@ function ProfileForm({
       />
 
       <Switch
-        label={`😴 ${t.profile.snores}`}
+        label={t.profile.snores}
         hint={t.profile.snoresHint}
         checked={draft.snores}
         onChange={(snores) => set({ snores })}
       />
 
       {weekend.dressCode && (
-        <p className="rounded-2xl border border-pink/25 bg-pink/15 px-4 py-3.5 text-sm font-semibold leading-snug text-charcoal">
+        <p className="rounded-sticker border-3 border-ink/20 bg-sun/20 px-4 py-3.5 text-sm font-semibold leading-snug text-ink">
           {weekend.emoji} {weekend.dressCode}
         </p>
       )}
@@ -184,7 +179,7 @@ function ProfileForm({
         <SubmitButton disabled={busy || !changed}>
           {busy ? t.profile.saving : `${t.profile.save} ${weekend.emoji}`}
         </SubmitButton>
-        <p className="min-h-4 text-center text-xs text-charcoal/70" aria-live="polite">
+        <p className="min-h-4 text-center text-xs text-ink/70" aria-live="polite">
           {changed && !busy && t.profile.unsaved}
         </p>
       </div>

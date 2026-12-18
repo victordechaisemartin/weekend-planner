@@ -36,7 +36,7 @@ export default function AdminScoresPage() {
     return scores.failed || tournament.failed || bingo.failed ? (
       <LoadFailed onRetry={() => void reload()} />
     ) : (
-      <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-pink/20" />
+      <div aria-hidden className="h-48 animate-pulse rounded-sticker border-3 border-ink/20 bg-sun/20" />
     );
   }
 

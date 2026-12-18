@@ -50,7 +50,7 @@ export function PinMark({ pin }: { pin: Omit<Pin, "id"> }) {
     <span className="flex flex-col items-center">
       <span className="relative flex h-8 w-8 items-center justify-center text-2xl leading-none">
         {pin.highlighted && (
-          <span aria-hidden className="absolute inset-0 rounded-full border-4 border-pink motion-safe:animate-ping" />
+          <span aria-hidden className="absolute inset-0 rounded-full border-4 border-tomato motion-safe:animate-ping" />
         )}
         <span aria-hidden className="relative drop-shadow-[0_0_2px_white]">
           {pin.emoji}
@@ -58,7 +58,7 @@ export function PinMark({ pin }: { pin: Omit<Pin, "id"> }) {
       </span>
       {pin.name && (
         <span
-          className="whitespace-nowrap rounded-full border border-white px-1.5 py-px text-[10px] font-bold leading-tight text-charcoal shadow"
+          className="whitespace-nowrap rounded-full border-2 border-ink px-1.5 py-px text-[10px] font-bold leading-tight text-ink"
           style={{ background: pin.color }}
         >
           {pin.name}

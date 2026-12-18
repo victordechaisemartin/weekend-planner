@@ -7,7 +7,7 @@ import { basename } from "node:path";
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
   .toString()
   .split("\0")
-  .filter((f) => f && existsSync(f) && f !== "package-lock.json");
+  .filter((f) => f && existsSync(f) && statSync(f).isFile() && f !== "package-lock.json");
 
 const FORBIDDEN_FILES = [
   [/^\.env(?!\.example$)/, "environment file"],

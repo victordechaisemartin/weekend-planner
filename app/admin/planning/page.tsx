@@ -31,7 +31,7 @@ export default function AdminPlanningPage() {
     return planning.failed ? (
       <LoadFailed onRetry={planning.reload} />
     ) : (
-      <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-pink/20" />
+      <div aria-hidden className="h-48 animate-pulse rounded-3xl bg-ink/10" />
     );
   }
 
@@ -50,12 +50,12 @@ export default function AdminPlanningPage() {
       {days.slice(0, shown).map((day, i) => (
         <section key={day.date} className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-bold text-charcoal">{dayName(day.date)}</h2>
+            <h2 className="font-display text-lg text-ink">{dayName(day.date)}</h2>
             <button
               type="button"
               aria-label={t.planning.addOn(dayName(day.date))}
               onClick={() => setOpen({ day: i })}
-              className="rounded-full bg-pink px-4 py-2 text-xs font-bold text-charcoal"
+              className="rounded-full border-3 border-ink bg-sun px-4 py-2 text-xs font-bold text-ink shadow-sticker"
             >
               {t.planning.add}
             </button>
@@ -64,10 +64,10 @@ export default function AdminPlanningPage() {
             {activities
               .filter((a) => a.day === i)
               .map((a) => (
-                <li key={a.id} className="space-y-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                <li key={a.id} className="space-y-3 rounded-sticker border-3 border-ink shadow-sticker bg-white px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1 text-sm text-charcoal">
-                      {a.time && <p className="break-words font-black text-berry">{a.time}</p>}
+                    <div className="min-w-0 flex-1 text-sm text-ink">
+                      {a.time && <p className="break-words font-bold">{a.time}</p>}
                       <p className="break-words">{a.name}</p>
                     </div>
                     <ManageButtons
@@ -90,7 +90,7 @@ export default function AdminPlanningPage() {
               ))}
           </ul>
           {!activities.some((a) => a.day === i) && (
-            <p className="text-sm text-charcoal/70">{t.planning.freeDay}</p>
+            <p className="text-sm text-ink/70">{t.planning.freeDay}</p>
           )}
         </section>
       ))}

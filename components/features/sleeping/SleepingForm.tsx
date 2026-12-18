@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useAction } from "@/components/features/account/useAction";
 import { FormError, LevelBar, Stepper, SubmitButton, Switch, TextField } from "@/components/ui/form";
 import Sheet from "@/components/ui/Sheet";
+import { SLEEPING_EMOJI } from "@/lib/sleeping";
 import { CAPACITY_MAX, PLACE_NAME_MAX, type SleepingDraft, type SleepingPlace } from "@/lib/data";
 import { t } from "@/lib/i18n";
-import { SLEEPING_EMOJI } from "@/lib/sleeping";
 import type { SleepingKind } from "@/lib/weekend";
 
 export default function SleepingForm({

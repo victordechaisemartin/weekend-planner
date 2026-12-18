@@ -90,9 +90,9 @@ export default function CarForm({
                 type="button"
                 aria-label={t.travel.removeStop(i + 1)}
                 onClick={() => setStops(stops.filter((_, j) => j !== i))}
-                className="h-12 w-11 shrink-0 rounded-2xl bg-charcoal/10"
+                className="h-12 w-11 shrink-0 rounded-sticker border-3 border-ink bg-white shadow-sticker press"
               >
-                🗑️
+                ✕
               </button>
             </div>
           ))}
@@ -100,7 +100,7 @@ export default function CarForm({
             <button
               type="button"
               onClick={() => setStops([...stops, ""])}
-              className="rounded-full border border-charcoal/30 px-4 py-2 text-xs font-semibold text-charcoal hover:bg-pink/15"
+              className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-xs font-bold text-ink shadow-sticker"
             >
               {t.travel.addStop}
             </button>
