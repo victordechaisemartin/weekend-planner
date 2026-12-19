@@ -129,8 +129,8 @@ export default function AdminGuestsPage() {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cn(
-                "press rounded-full border-3 border-ink px-4 py-2 text-sm font-extrabold shadow-sticker",
-                filter === f ? "bg-sun text-ink" : "bg-white text-ink"
+                "px-4 py-2 text-sm",
+                filter === f ? "btn bg-sun" : "btn-off"
               )}
             >
               {t.guestList[f]} · {count(isIn[f])}
@@ -171,7 +171,7 @@ function GuestCard({ guest }: { guest: GuestRow }) {
       {(diets.length > 0 || drinks.length > 0 || guest.snores) && (
         <p className="flex flex-wrap gap-1">
           {diets.map((diet) => (
-            <span key={diet.key} className={`${badge} bg-sky`}>
+            <span key={diet.key} className={`${badge} bg-blush`}>
               {diet.emoji} {t.guestList.diets[diet.key]}
             </span>
           ))}

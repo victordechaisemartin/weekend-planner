@@ -39,9 +39,9 @@ export default function BingoCard({
           const square = squares.find((s) => s.position === position);
           const look = "flex min-h-[76px] w-full flex-col items-center justify-center gap-0.5 rounded-xl border-3 p-1 text-center";
           const style = square && {
-            background: square.isBonus ? "#FFD23F" : LEVELS[square.difficulty].bg,
-            borderColor: "#1A1A2E",
-            color: square.isBonus ? "#1A1A2E" : LEVELS[square.difficulty].text,
+            background: square.isBonus ? "#F6C445" : LEVELS[square.difficulty].bg,
+            borderColor: "#3D1C10",
+            color: square.isBonus ? "#3D1C10" : LEVELS[square.difficulty].text,
           };
           const content = square && (
             <>

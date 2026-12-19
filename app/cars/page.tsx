@@ -32,7 +32,7 @@ export default function CarsPage() {
   const iRide = bikes.value?.some((b) => b.rider.id === me);
 
   return (
-    <div className="min-h-screen bg-sky">
+    <div className="min-h-screen bg-blush">
       <PageHeader title={t.travel.title} subtitle={t.travel.subtitle} />
 
       <div className="space-y-4 px-4 pb-10">
@@ -43,43 +43,46 @@ export default function CarsPage() {
               <span className="rounded-full border-2 border-ink bg-white px-3 py-1.5">{t.news.freeSeats(free)}</span>
             </>
           )}
-          <Link href="/map" className="ml-auto rounded-full border-2 border-ink bg-white px-3 py-1.5 font-bold text-ink no-underline">
+          <Link href="/map" className="btn ml-auto bg-cream px-3 py-1.5 no-underline">
             {t.travel.seeMap}
           </Link>
         </div>
 
-        {cars.value === null && !cars.failed && <Loading />}
-        {cars.value === null && cars.failed && <LoadFailed onRetry={cars.reload} />}
-        {cars.value?.length === 0 && (
-          <p className="py-10 text-center text-sm text-ink/60">{t.travel.noCars}</p>
-        )}
-        {cars.value?.map((car) => (
-          <CarCard
-            key={car.id}
-            car={car}
-            me={me}
-            isAdmin={isAdmin}
-            busy={busy}
-            onJoin={() => run(() => data.cars.join(car.id), t.travel.joined)}
-            onLeave={(guestId) =>
-              run(
-                () => data.cars.leave(car.id, guestId),
-                guestId === me ? t.travel.left : t.travel.passengerRemoved
-              )
-            }
-            onEdit={() => setOpen({ car })}
-            onRemove={() => run(() => data.cars.remove(car.id), t.travel.carRemoved)}
-          />
-        ))}
-        {cars.value && me && (
-          <button
-            type="button"
-            onClick={() => setOpen({ car: "new" })}
-            className="press w-full rounded-full border-3 border-ink bg-sun py-2.5 text-sm font-bold text-ink shadow-sticker"
-          >
-            {iDrive ? t.travel.addAnotherCar : t.travel.addCar}
-          </button>
-        )}
+        <section className="space-y-4">
+          <h2 className="font-extrabold text-ink">{t.travel.carsSection}</h2>
+          {cars.value === null && !cars.failed && <Loading />}
+          {cars.value === null && cars.failed && <LoadFailed onRetry={cars.reload} />}
+          {cars.value?.length === 0 && (
+            <p className="py-10 text-center text-sm text-ink/60">{t.travel.noCars}</p>
+          )}
+          {cars.value?.map((car) => (
+            <CarCard
+              key={car.id}
+              car={car}
+              me={me}
+              isAdmin={isAdmin}
+              busy={busy}
+              onJoin={() => run(() => data.cars.join(car.id), t.travel.joined)}
+              onLeave={(guestId) =>
+                run(
+                  () => data.cars.leave(car.id, guestId),
+                  guestId === me ? t.travel.left : t.travel.passengerRemoved
+                )
+              }
+              onEdit={() => setOpen({ car })}
+              onRemove={() => run(() => data.cars.remove(car.id), t.travel.carRemoved)}
+            />
+          ))}
+          {cars.value && me && (
+            <button
+              type="button"
+              onClick={() => setOpen({ car: "new" })}
+              className="btn w-full bg-sun py-2.5 text-sm"
+            >
+              {iDrive ? t.travel.addAnotherCar : t.travel.addCar}
+            </button>
+          )}
+        </section>
 
         <section className="space-y-4 pt-4">
           <h2 className="font-extrabold text-ink">{t.travel.bikes}</h2>
@@ -102,7 +105,7 @@ export default function CarsPage() {
             <button
               type="button"
               onClick={() => setOpen({ bike: "new" })}
-              className="press w-full rounded-full border-3 border-ink bg-violet py-2.5 text-sm font-bold text-white shadow-sticker"
+              className="btn w-full bg-sun py-2.5 text-sm"
             >
               {t.travel.addBike}
             </button>

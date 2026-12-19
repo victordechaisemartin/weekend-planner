@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 body {
-  font-family: var(--font-nunito), Arial, sans-serif;
+  font-family: var(--font-archivo), Arial, sans-serif;
 }
 
 @layer components {
   .sticker {
-    @apply rounded-sticker border-3 border-ink shadow-sticker bg-white;
+    @apply rounded-sticker border-3 border-tomato shadow-sticker bg-white;
   }
   .sticker-tilt-left {
     @apply motion-safe:-rotate-[2deg];
@@ -19,6 +19,61 @@ body {
   .press {
     @apply active:translate-x-[2px] active:translate-y-[2px] active:shadow-sticker-press transition-[box-shadow,transform] duration-75;
   }
+  .extrude {
+    font-variation-settings: "wdth" 125, "wght" 900;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.9;
+    color: #F6C445;
+    -webkit-text-stroke: 1px #EE5427;
+    paint-order: stroke fill;
+    text-shadow:
+      0.02em 0.02em 0 #EE5427, 0.04em 0.04em 0 #EE5427, 0.06em 0.06em 0 #EE5427, 0.08em 0.08em 0 #EE5427, 0.1em 0.1em 0 #EE5427, 0.12em 0.12em 0 #EE5427, 0.14em 0.14em 0 #EE5427, 0.16em 0.16em 0 #EE5427, 0.18em 0.18em 0 #EE5427, 0.2em 0.2em 0 #EE5427, 0.22em 0.22em 0 #EE5427, 0.24em 0.24em 0 #EE5427;
+  }
+  /* Buttons, style A: sticker with an offset tomato shadow and a narrow
+     uppercase label. .btn for real buttons, .btn-off for an unselected tab. */
+  .btn-type {
+    font-variation-settings: "wdth" 75, "wght" 800;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .btn {
+    @apply btn-type rounded-full border-3 border-ink text-ink shadow-[5px_5px_0_0_#EE5427];
+    @apply transition-[box-shadow,transform,background-color] duration-75;
+    @apply active:translate-x-1 active:translate-y-1 active:shadow-[1px_1px_0_0_#EE5427];
+    @apply disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0;
+  }
+  .btn-off {
+    @apply btn-type rounded-full border-3 border-ink/45 bg-transparent text-ink transition-colors duration-75;
+    @apply hover:border-ink;
+  }
+  .kicker {
+    font-variation-settings: "wdth" 62, "wght" 700;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: #B8300E;
+  }
+}
+
+/* Page transition: old slides down and fades, new rises in */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 180ms ease-in both page-exit;
+  }
+  ::view-transition-new(root) {
+    animation: 250ms ease-out 100ms both page-enter;
+  }
+}
+
+@keyframes page-exit {
+  to { opacity: 0; transform: translateY(12px); }
+}
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(16px); }
 }
 
 /* Cards rise into place as they scroll into view, where the browser can do it. */
@@ -35,5 +90,41 @@ body {
   from {
     opacity: 0;
     transform: translateY(1.5rem);
+  }
+}
+
+/* Big titles: each letter drops in with a long extruded shadow that shortens
+   as it lands, one letter after another. Letters inherit the .extrude shadow
+   once settled. */
+@media (prefers-reduced-motion: no-preference) {
+  .drop-letter {
+    display: inline-block;
+    animation: drop-letter 700ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    animation-delay: var(--drop-delay, 0ms);
+  }
+}
+@keyframes drop-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.9em) rotate(-10deg);
+    text-shadow:
+      0.06em 0.06em 0 #EE5427, 0.12em 0.12em 0 #EE5427, 0.18em 0.18em 0 #EE5427, 0.24em 0.24em 0 #EE5427, 0.3em 0.3em 0 #EE5427, 0.36em 0.36em 0 #EE5427, 0.42em 0.42em 0 #EE5427, 0.48em 0.48em 0 #EE5427, 0.54em 0.54em 0 #EE5427, 0.6em 0.6em 0 #EE5427, 0.66em 0.66em 0 #EE5427, 0.72em 0.72em 0 #EE5427;
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(0.08em) rotate(3deg);
+    text-shadow:
+      0.03em 0.03em 0 #EE5427, 0.06em 0.06em 0 #EE5427, 0.09em 0.09em 0 #EE5427, 0.12em 0.12em 0 #EE5427, 0.15em 0.15em 0 #EE5427, 0.18em 0.18em 0 #EE5427, 0.21em 0.21em 0 #EE5427, 0.24em 0.24em 0 #EE5427, 0.27em 0.27em 0 #EE5427, 0.3em 0.3em 0 #EE5427, 0.33em 0.33em 0 #EE5427, 0.36em 0.36em 0 #EE5427;
+  }
+  80% {
+    transform: translateY(-0.04em) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    text-shadow:
+      0.02em 0.02em 0 #EE5427, 0.04em 0.04em 0 #EE5427, 0.06em 0.06em 0 #EE5427, 0.08em 0.08em 0 #EE5427, 0.1em 0.1em 0 #EE5427, 0.12em 0.12em 0 #EE5427, 0.14em 0.14em 0 #EE5427, 0.16em 0.16em 0 #EE5427, 0.18em 0.18em 0 #EE5427, 0.2em 0.2em 0 #EE5427, 0.22em 0.22em 0 #EE5427, 0.24em 0.24em 0 #EE5427;
   }
 }

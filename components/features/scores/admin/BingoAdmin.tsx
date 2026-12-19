@@ -1,9 +1,11 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 import { useState } from "react";
 import { useAction } from "@/components/features/account/useAction";
 import { FormError, RadioChips, SubmitButton, Switch, TextField } from "@/components/ui/form";
-import PastelButton from "@/components/ui/PastelButton";
+
 import Sheet from "@/components/ui/Sheet";
 import type { useChanges } from "@/components/ui/useChanges";
 import { data, DIFFICULTIES, SQUARE_MAX, type BingoSquare } from "@/lib/data";
@@ -27,14 +29,14 @@ export default function BingoAdmin({ squares, changes }: { squares: BingoSquare[
       <p className="text-sm text-ink/80">{t.bingo.help}</p>
       <BingoCard squares={squares} onPick={setOpen} />
       {missing.length > 0 && (
-        <PastelButton
+        <Button
           fullWidth
-          variant="violet"
+          variant="cream"
           disabled={busy}
           onClick={() => run(() => data.bingo.save(missing), t.bingo.filled)}
         >
           {t.bingo.fill(missing.length)}
-        </PastelButton>
+        </Button>
       )}
       {open !== null && (
         <SquareForm

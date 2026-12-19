@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
-import { Bagel_Fat_One, Nunito } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
 import DemoBanner from "@/components/demo/DemoBanner";
 import SessionGate from "@/components/SessionGate";
 import BottomNav from "@/components/layout/BottomNav";
+import Blobs from "@/components/ui/Blobs";
+import Marquee from "@/components/ui/Marquee";
 import { weekend } from "@/weekend.config";
+import { locale } from "@/lib/i18n";
+import { formatDate } from "@/lib/weekend";
 
-const lilitaOne = localFont({
-  src: "./fonts/LilitaOne.woff2",
-  weight: "400",
-  variable: "--font-lilita",
+const archivo = Archivo({
+  subsets: ["latin"],
+  variable: "--font-archivo",
+  axes: ["wdth"],
 });
-
-const bagelFatOne = Bagel_Fat_One({ weight: "400", variable: "--font-bagel", subsets: ["latin"] });
-const nunito = Nunito({ weight: ["600", "800"], variable: "--font-nunito", subsets: ["latin"] });
 
 const title = `${weekend.name} ${weekend.emoji}`;
 
@@ -25,16 +25,26 @@ export const metadata: Metadata = {
   appleWebApp: { statusBarStyle: "default", title },
 };
 
-export const viewport: Viewport = { themeColor: "#F4A7B9" };
+export const viewport: Viewport = { themeColor: "#EE5427" };
+
+const marqueeItems = [
+  weekend.name,
+  formatDate({ ...weekend, startsAt: weekend.startsAt }, locale),
+  weekend.place.name,
+];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={weekend.language} className={`${lilitaOne.variable} ${bagelFatOne.variable} ${nunito.variable}`}>
-      <body className="antialiased bg-sky text-ink font-body">
-        <SessionGate />
-        <DemoBanner />
-        <main className="max-w-lg mx-auto min-h-screen pb-16">{children}</main>
-        <BottomNav />
+    <html lang={weekend.language} className={archivo.variable}>
+      <body className="antialiased bg-blush text-ink">
+        <Blobs />
+        <div className="relative z-10 max-w-lg mx-auto flex flex-col min-h-screen">
+          <SessionGate />
+          <DemoBanner />
+          <Marquee items={marqueeItems} />
+          <main className="flex-1 pb-16">{children}</main>
+          <BottomNav />
+        </div>
       </body>
     </html>
   );

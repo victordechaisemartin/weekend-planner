@@ -1,28 +1,28 @@
+import Starburst from "@/components/ui/Starburst";
+import Kicker from "@/components/ui/Kicker";
+
 /** A number with its name, in a row that scrolls sideways */
 export default function CountChip({
-  emoji,
   label,
   value,
   quiet = false,
 }: {
-  emoji: string;
+  emoji?: string;
   label: string;
   value: number;
   quiet?: boolean;
 }) {
   return (
-    <li
-      className={`flex min-w-[76px] shrink-0 flex-col items-center rounded-sticker border-3 border-ink px-3 py-2 shadow-sticker ${
-        quiet ? "bg-sky" : "bg-sun"
-      }`}
-    >
-      <span className="text-lg leading-none" aria-hidden>
-        {emoji}
-      </span>
-      <span className="font-display text-2xl leading-tight tabular-nums text-ink">{value}</span>
-      <span className="mt-0.5 text-center text-[10px] font-extrabold uppercase leading-tight tracking-wide text-ink/70">
-        {label}
-      </span>
+    <li className="flex shrink-0 flex-col items-center gap-1">
+      <Starburst size={56} fill={quiet ? "#FDEBD3" : "#F6C445"} outline>
+        <span
+          className="font-black text-ink tabular-nums text-lg leading-none"
+          style={{ fontVariationSettings: '"wdth" 100, "wght" 900' }}
+        >
+          {value}
+        </span>
+      </Starburst>
+      <Kicker>{label}</Kicker>
     </li>
   );
 }

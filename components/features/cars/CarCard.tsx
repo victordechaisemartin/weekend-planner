@@ -104,7 +104,7 @@ export default function CarCard({ car, me, isAdmin, busy, onJoin, onLeave, onEdi
             type="button"
             disabled={busy}
             onClick={() => me && onLeave(me)}
-            className="press rounded-full border-3 border-ink bg-sun px-5 py-1.5 text-xs font-bold text-ink shadow-sticker disabled:opacity-40"
+            className="btn bg-sun px-5 py-1.5 text-xs"
           >
             {t.travel.leave}
           </button>
@@ -115,7 +115,7 @@ export default function CarCard({ car, me, isAdmin, busy, onJoin, onLeave, onEdi
             type="button"
             disabled={busy || !me}
             onClick={onJoin}
-            className="press w-full rounded-full border-3 border-ink bg-violet py-2.5 text-sm font-bold text-white shadow-sticker disabled:opacity-40"
+            className="btn w-full bg-cream py-2.5 text-sm"
           >
             {t.travel.join}
           </button>

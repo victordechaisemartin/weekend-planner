@@ -1,9 +1,11 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 import { useState } from "react";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import ManageButtons from "@/components/ui/ManageButtons";
-import PastelButton from "@/components/ui/PastelButton";
+
 import type { useChanges } from "@/components/ui/useChanges";
 import { data, type Match, type Pair, type Team, type Tournament } from "@/lib/data";
 import { t } from "@/lib/i18n";
@@ -84,9 +86,9 @@ export default function TournamentAdmin({
         );
       })}
       {teams.length > 0 ? (
-        <PastelButton fullWidth variant="violet" onClick={() => setPair("new")}>
+        <Button fullWidth variant="cream" onClick={() => setPair("new")}>
           {t.tournament.addPair}
-        </PastelButton>
+        </Button>
       ) : (
         <p className="px-1 text-sm text-ink/80">{t.tournament.needTeams}</p>
       )}
@@ -97,9 +99,9 @@ export default function TournamentAdmin({
     <section className="space-y-3">
       <h2 className="px-1 font-bold text-ink">{t.tournament.results}</h2>
       {pairs.length > 1 ? (
-        <PastelButton fullWidth onClick={() => setMatch("new")}>
+        <Button fullWidth onClick={() => setMatch("new")}>
           {t.tournament.addMatch}
-        </PastelButton>
+        </Button>
       ) : (
         <p className="px-1 text-sm text-ink/80">{t.tournament.needPairs}</p>
       )}

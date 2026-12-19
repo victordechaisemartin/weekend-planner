@@ -23,9 +23,11 @@ export default function Tabs<T extends string>({
           aria-pressed={tab.value === value}
           onClick={() => onChange(tab.value)}
           className={cn(
-            "min-w-0 flex-1 rounded-full border px-2 font-semibold text-ink transition-colors",
+            "min-w-0 flex-1 px-2",
             small ? "py-2 text-xs" : "py-2.5 text-sm",
-            tab.value === value ? "border-ink bg-sun" : "border-ink/30 hover:bg-sun/20"
+            tab.value === value
+              ? "btn bg-sun"
+              : "btn-off"
           )}
         >
           {tab.label}

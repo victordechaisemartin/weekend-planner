@@ -83,7 +83,7 @@ function Presence({ attendees }: { attendees: Attendee[] }) {
         </summary>
         <div className="space-y-3">
           {withDiets.map((row) => (
-            <div key={row.key} className="space-y-2 rounded-sticker border-3 border-ink bg-sky p-4 shadow-sticker">
+            <div key={row.key} className="space-y-2 rounded-sticker border-3 border-ink bg-blush p-4 shadow-sticker">
               <p className="text-xs font-extrabold uppercase tracking-widest text-ink/70">
                 {row.emoji} {row.label}
               </p>
@@ -144,7 +144,7 @@ function Names({ people, empty }: { people: Pick<Attendee, "id" | "name">[]; emp
   return (
     <ul className="flex flex-wrap gap-2">
       {people.map((p) => (
-        <li key={p.id} className="rounded-full border-2 border-ink/15 bg-sky px-3 py-1 text-sm font-semibold text-ink">
+        <li key={p.id} className="rounded-full border-2 border-ink/15 bg-blush px-3 py-1 text-sm font-semibold text-ink">
           {p.name}
         </li>
       ))}

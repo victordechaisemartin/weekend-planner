@@ -25,18 +25,17 @@ import { weekend } from "@/weekend.config";
 
 const DESTINATION: [number, number] = [weekend.place.lat, weekend.place.lng];
 
-// Toybox palette: sun / violet / tomato, with ink lines
 const COLORS = [
-  { fill: "#FFD23F", line: "#1A1A2E" },
-  { fill: "#7B5CFF", line: "#1A1A2E" },
-  { fill: "#D2381C", line: "#1A1A2E" },
+  { fill: "#F6C445", line: "#3D1C10" },
+  { fill: "#EE5427", line: "#3D1C10" },
+  { fill: "#B8300E", line: "#3D1C10" },
 ];
 
 function icon(emoji: string, color: string, size: number, { x, y } = { x: 0, y: 0 }) {
   return L.divIcon({
     className: "",
     // Hidden from screen readers, which read the marker's title instead
-    html: `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid #1A1A2E;box-shadow:3px 3px 0 #1A1A2E;font-size:${size / 2}px">${emoji}</span>`,
+    html: `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid #3D1C10;box-shadow:3px 3px 0 #3D1C10;font-size:${size / 2}px">${emoji}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2 - x, size / 2 - y],
     popupAnchor: [x, y - size / 2],
@@ -54,7 +53,7 @@ type Props = {
 export default function TravelMap(props: Props) {
   const { journeys } = props;
   const points = journeys.flatMap((j) => [j.start, ...j.stops.map((s) => s.point)]);
-  const home = useMemo(() => icon(weekend.emoji, "#FFD23F", 44), []);
+  const home = useMemo(() => icon(weekend.emoji, "#F6C445", 44), []);
 
   return (
     <MapContainer center={DESTINATION} zoom={6} zoomSnap={0.5} className="travel-map h-full w-full">
@@ -165,7 +164,7 @@ function CarDetails({ car, me, busy, onJoin }: { car: Car; me: string | null; bu
           type="button"
           disabled={busy}
           onClick={onJoin}
-          className="mt-2 w-full rounded-full border-2 border-ink bg-violet py-1.5 text-xs font-bold text-white disabled:opacity-40"
+          className="mt-2 w-full rounded-full border-2 border-ink bg-cream py-1.5 text-xs font-bold text-ink disabled:opacity-40"
         >
           {t.travel.join}
         </button>

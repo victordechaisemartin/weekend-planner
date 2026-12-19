@@ -26,7 +26,7 @@ export default function PlanningPage() {
   const shown = tab === "lineup" ? lineup : planning;
 
   return (
-    <div className="min-h-screen bg-sky pb-10">
+    <div className="min-h-screen bg-blush pb-10">
       <PosterHeader />
 
       {weekend.lineup && hasPlanning && (
@@ -67,7 +67,7 @@ export default function PlanningPage() {
           ) : (
             <>
               {!planning.value.visible && (
-                <p className="mb-4 rounded-sticker border-3 border-ink bg-violet/20 px-4 py-3 text-sm text-ink">
+                <p className="mb-4 rounded-sticker border-3 border-ink bg-cream/20 px-4 py-3 text-sm text-ink">
                   🔒 {t.planning.hiddenNote}
                 </p>
               )}

@@ -1,9 +1,11 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 import { useState } from "react";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import ManageButtons from "@/components/ui/ManageButtons";
-import PastelButton from "@/components/ui/PastelButton";
+
 import type { useChanges } from "@/components/ui/useChanges";
 import { data, type Category, type Scores, type Team } from "@/lib/data";
 import { t } from "@/lib/i18n";
@@ -56,9 +58,9 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
             </li>
           ))}
         </ul>
-        <PastelButton fullWidth onClick={() => setTeam("new")}>
+        <Button fullWidth onClick={() => setTeam("new")}>
           {t.scores.addTeam}
-        </PastelButton>
+        </Button>
       </section>
 
       <section className="space-y-3">
@@ -100,9 +102,9 @@ export default function TeamsAdmin({ scores, changes }: { scores: Scores; change
             </li>
           ))}
         </ul>
-        <PastelButton fullWidth variant="violet" onClick={() => setCategory("new")}>
+        <Button fullWidth variant="cream" onClick={() => setCategory("new")}>
           {t.scores.addCategory}
-        </PastelButton>
+        </Button>
       </section>
 
       {team && (

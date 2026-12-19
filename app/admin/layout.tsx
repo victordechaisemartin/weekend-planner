@@ -21,7 +21,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-sky">
+      <div className="min-h-screen flex items-center justify-center bg-blush">
         <span className="text-4xl animate-spin inline-block" aria-hidden>
           {weekend.emoji}
         </span>
@@ -30,8 +30,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-sky">
-      <header className="sticky top-0 z-50 flex items-center justify-between gap-3 px-4 py-3 border-b border-ink/10 bg-sky">
+    <div className="min-h-screen bg-blush">
+      <header className="sticky top-0 z-50 flex items-center justify-between gap-3 px-4 py-3 border-b border-ink/10 bg-blush">
         <span className="font-semibold text-sm text-ink">
           ⚙️ {t.admin.title} — {weekend.name}
         </span>

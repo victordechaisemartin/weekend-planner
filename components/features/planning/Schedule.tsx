@@ -28,7 +28,7 @@ export default function Schedule({ activities }: { activities: Activity[] }) {
               {today.map((a) => (
                 <li key={a.id} className="flex items-baseline gap-3 rounded-sticker border-3 border-ink shadow-sticker bg-white px-4 py-3 text-ink">
                   {a.time && (
-                    <span className="w-20 shrink-0 break-words rounded-full bg-violet/20 px-2 text-xs font-bold text-ink">{a.time}</span>
+                    <span className="w-20 shrink-0 break-words rounded-full bg-cream/20 px-2 text-xs font-bold text-ink">{a.time}</span>
                   )}
                   <span className="min-w-0 break-words text-sm">{a.name}</span>
                 </li>

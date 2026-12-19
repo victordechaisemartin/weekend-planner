@@ -46,7 +46,7 @@ export default function VenueTab({ onMessage }: { onMessage: (text: string) => v
             type="button"
             disabled={busy}
             onClick={() => void download(picture, pins)}
-            className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-sm font-bold text-ink shadow-sticker disabled:opacity-40"
+            className="btn bg-sun px-4 py-2 text-sm"
           >
             {busy ? t.siteMap.preparing : t.siteMap.download}
           </button>
