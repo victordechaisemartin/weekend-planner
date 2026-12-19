@@ -1,12 +1,14 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 import { useState } from "react";
 import SleepingCard from "@/components/features/sleeping/SleepingCard";
 import SleepingForm from "@/components/features/sleeping/SleepingForm";
 import LoadFailed from "@/components/ui/LoadFailed";
 import Mascot from "@/components/ui/Mascot";
 import PageHeader from "@/components/ui/PageHeader";
-import PastelButton from "@/components/ui/PastelButton";
+
 import { useChanges } from "@/components/ui/useChanges";
 import { data, freeBeds, type SleepingPlace } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
@@ -28,15 +30,15 @@ export default function SleepingPage() {
   const kinds = weekend.sleeping.filter((kind) => kind !== "room" || isAdmin);
 
   return (
-    <div className="min-h-screen bg-sky">
+    <div className="min-h-screen bg-blush">
       <PageHeader title={t.sleeping.title} subtitle={t.sleeping.subtitle} />
 
       <div className="space-y-4 px-4 pb-10">
         {/* Hero sticker: bed status */}
         {places.value && me && (
-          <div className="rounded-hero border-3 border-ink bg-violet shadow-sticker-lg p-5 flex items-center gap-4">
+          <div className="rounded-hero border-3 border-ink bg-cream shadow-sticker-lg p-5 flex items-center gap-4">
             <Mascot size={48} awake={!myPlace} />
-            <p className="font-display text-2xl text-white leading-tight">
+            <p className="font-display text-2xl text-ink leading-tight">
               {myPlace ? t.sleeping.hasBed : t.sleeping.noBed}
             </p>
           </div>
@@ -98,9 +100,9 @@ export default function SleepingPage() {
         ))}
 
         {places.value && me && kinds.length > 0 && (
-          <PastelButton variant="violet" fullWidth onClick={() => setOpen("new")}>
+          <Button variant="cream" fullWidth onClick={() => setOpen("new")}>
             {t.sleeping.add}
-          </PastelButton>
+          </Button>
         )}
       </div>
 

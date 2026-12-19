@@ -13,13 +13,13 @@ import { cn } from "@/lib/utils";
 // checkboxes and radio buttons under the surface, so they work with a keyboard
 // and a screen reader.
 
-const labelCls = "block text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink/70 mb-2";
+const labelCls = "kicker block mb-2";
 const hintCls = "normal-case font-medium tracking-normal text-ink/60";
 // 16px keeps iPhones from zooming in on the field
 const fieldCls = cn(
-  "w-full bg-gray-50 border border-ink/15 rounded-2xl px-4 py-3 text-[16px] text-ink",
-  "placeholder:text-ink/40 outline-none transition-colors",
-  "focus:border-violet focus:bg-white focus:ring-2 focus:ring-violet/30"
+  "w-full bg-white border-3 border-ink rounded-2xl px-4 py-3 text-[16px] text-ink",
+  "placeholder:text-ink/40 outline-none transition-shadow",
+  "focus:shadow-btn"
 );
 const focusCls =
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/60 has-[:focus-visible]:ring-offset-1";
@@ -115,11 +115,9 @@ export function RadioChips<T extends string>({
             key={o.value}
             style={o.style}
             className={cn(
-              "relative cursor-pointer break-words rounded-full border bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-shadow",
+              "relative cursor-pointer break-words rounded-full border-3 border-ink px-3.5 py-2 text-sm font-bold text-ink transition-[box-shadow,background-color]",
               focusCls,
-              o.value === value
-                ? "border-ink shadow-[0_0_0_2px_#1A1A2E]"
-                : "border-ink/20 hover:border-ink/50"
+              o.value === value ? "bg-sun shadow-btn" : "bg-white hover:shadow-btn"
             )}
           >
             <input
@@ -193,7 +191,7 @@ export function Stepper({
 }) {
   const id = useId();
   const button =
-    "h-11 w-11 rounded-full border border-ink/20 bg-white text-xl font-bold text-ink disabled:opacity-30";
+    "press h-11 w-11 rounded-full border-3 border-ink bg-white text-xl font-bold text-ink shadow-btn disabled:opacity-30 disabled:shadow-none";
   return (
     <div role="group" aria-labelledby={id}>
       <p id={id} className={labelCls}>
@@ -241,7 +239,7 @@ export function Choices({
   options: { key: string; label: string }[];
   selected: string[];
   onChange: (selected: string[]) => void;
-  color: "sky" | "violet";
+  color: "blush" | "cream";
   columns?: boolean;
 }) {
   return (
@@ -256,11 +254,11 @@ export function Choices({
             <label
               key={key}
               className={cn(
-                "cursor-pointer rounded-full border px-3.5 py-2 text-center text-sm font-semibold text-ink transition-colors",
+                "cursor-pointer rounded-full border-3 border-ink px-3.5 py-2 text-center text-sm font-bold text-ink transition-[box-shadow,background-color]",
                 focusCls,
                 on
-                  ? { sky: "bg-sky border-ink/40", violet: "bg-violet/20 border-ink/40" }[color]
-                  : "bg-white border-ink/20 text-ink/75 hover:border-ink/40"
+                  ? cn("shadow-btn", { blush: "bg-sun", cream: "bg-sun" }[color])
+                  : "bg-white hover:shadow-btn"
               )}
             >
               <input
@@ -296,14 +294,14 @@ export function LevelBar<T extends number>({
   return (
     <fieldset>
       <legend className={labelCls}>{label}</legend>
-      <div className="flex gap-0.5 rounded-2xl bg-gray-100 p-0.5">
+      <div className="flex gap-1 rounded-full border-3 border-ink bg-white p-1">
         {levels.map((level, i) => (
           <label
             key={level}
             className={cn(
-              "relative flex-1 cursor-pointer rounded-xl py-2 text-center text-xs font-semibold transition-colors",
+              "relative flex-1 cursor-pointer rounded-full py-2 text-center text-xs font-bold transition-colors",
               focusCls,
-              value === i ? "bg-violet/20 text-ink" : "text-ink/65 hover:text-ink"
+              value === i ? "bg-sun text-ink" : "text-ink/70 hover:bg-cream hover:text-ink"
             )}
           >
             <input
@@ -334,7 +332,7 @@ export function Switch({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white px-4 py-3">
+    <div className="flex items-center justify-between gap-4 rounded-sticker border-3 border-ink bg-white px-4 py-3">
       <div>
         <p id={id} className="text-sm font-semibold text-ink">
           {label}
@@ -349,7 +347,7 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cn(
           "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200",
-          checked ? "bg-ink" : "bg-ink/30"
+          checked ? "bg-tomato" : "bg-ink/30"
         )}
       >
         <span
@@ -368,7 +366,7 @@ export function SubmitButton({ children, disabled }: { children: ReactNode; disa
     <button
       type="submit"
       disabled={disabled}
-      className="w-full rounded-full bg-sun border border-ink py-3 text-sm font-bold text-ink transition-all hover:brightness-105 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+      className="btn w-full bg-sun py-3 text-sm"
     >
       {children}
     </button>

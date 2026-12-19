@@ -20,7 +20,7 @@ export const en: Dictionary = {
     profile: "Profile",
   },
   news: {
-    title: "Announcements 📢",
+    title: "Announcements",
     manage: "Manage announcements",
     countdown: "The weekend starts in",
     days: "days",
@@ -30,7 +30,7 @@ export const en: Dictionary = {
     guests: "Guests 🌸",
     cars: "Cars",
     freeSeats: (n) => (n === 1 ? "1 free seat" : `${n} free seats`),
-    empty: "No announcements yet. Stay tuned! 🌸",
+    empty: "No announcements yet.",
     pinned: "Pinned",
     react: (emoji) => `React with ${emoji}`,
   },
@@ -168,7 +168,8 @@ export const en: Dictionary = {
     csvFile: "attendance",
   },
   travel: {
-    title: "Cars 🚗",
+    title: "Transport",
+    carsSection: "Cars 🚗",
     subtitle: "Plan your journey with the others",
     cars: (n) => (n === 1 ? "1 car" : `${n} cars`),
     seeMap: "See on the map",

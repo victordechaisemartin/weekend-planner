@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import EventTitle from "@/components/ui/EventTitle";
 import { Choices, LevelBar, SubmitButton, Switch, TextField } from "@/components/ui/form";
 import LoadFailed from "@/components/ui/LoadFailed";
+import PageHeader from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
 import { data, NAME_MAX, type Profile } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
@@ -33,16 +33,14 @@ export default function ProfilePage() {
   const guestId = session?.status === "ready" ? session.guest.id : null;
 
   return (
-    <div className="min-h-screen bg-sky pb-10">
-      <div className="max-w-sm mx-auto px-4 pt-10 pb-6 flex flex-col items-center gap-2">
-        <EventTitle as="h1" className="font-display text-3xl text-ink text-center" />
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink/60">
-          {formatDate(event, locale)} · {formatTime(event, locale)} · {weekend.place.name}
-        </p>
-      </div>
+    <div className="min-h-screen bg-blush pb-10">
+      <PageHeader
+        title={t.nav.profile}
+        subtitle={`${formatDate(event, locale)} · ${formatTime(event, locale)} · ${weekend.place.name}`}
+      />
 
       <div className="max-w-sm mx-auto px-4">
-        <div className="sticker p-6 space-y-5">
+        <div className="space-y-5 rounded-hero border-3 border-ink bg-cream p-6 shadow-sticker-lg">
           {profile.value && guestId ? (
             // A new key starts the form again when the saved answers change
             // elsewhere: another tab, another guest or a reset of the demo.
@@ -54,7 +52,7 @@ export default function ProfilePage() {
           ) : profile.failed ? (
             <LoadFailed onRetry={profile.reload} />
           ) : (
-            <div className="h-96 animate-pulse rounded-sticker bg-sky/50" aria-hidden />
+            <div className="h-96 animate-pulse rounded-sticker bg-blush/50" aria-hidden />
           )}
 
           {data.account && (
@@ -72,7 +70,7 @@ export default function ProfilePage() {
           {isAdmin && (
             <Link
               href="/admin"
-              className="block rounded-sticker border-3 border-ink bg-ink/10 py-3 text-center text-sm font-semibold text-ink transition-colors hover:bg-ink/15"
+              className="block rounded-sticker border-3 border-ink bg-white py-3 text-center text-sm font-bold text-ink shadow-btn press"
             >
               {t.profile.admin}
             </Link>
@@ -142,7 +140,7 @@ function ProfileForm({
       <Choices
         label={t.profile.diets}
         hint={t.profile.optional}
-        color="sky"
+        color="blush"
         options={DIETS.map(({ key, emoji }) => ({ key, label: `${emoji} ${t.diets[key]}` }))}
         selected={draft.diets}
         onChange={(diets) => set({ diets })}
@@ -155,7 +153,7 @@ function ProfileForm({
       <Choices
         label={t.profile.moments}
         hint={t.profile.momentsHint}
-        color="violet"
+        color="cream"
         columns
         options={moments.map(({ key, label }) => ({ key, label }))}
         selected={draft.moments}
@@ -170,7 +168,7 @@ function ProfileForm({
       />
 
       {weekend.dressCode && (
-        <p className="rounded-sticker border-3 border-ink/20 bg-sun/20 px-4 py-3.5 text-sm font-semibold leading-snug text-ink">
+        <p className="rounded-sticker border-3 border-ink bg-sun px-4 py-3.5 text-sm font-semibold leading-snug text-ink">
           {weekend.emoji} {weekend.dressCode}
         </p>
       )}

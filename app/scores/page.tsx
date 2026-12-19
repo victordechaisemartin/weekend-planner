@@ -45,7 +45,7 @@ export default function ScoresPage() {
   const failed = scores.value ? shown : scores;
 
   return (
-    <div className="min-h-screen bg-sky">
+    <div className="min-h-screen bg-blush">
       <PageHeader title={t.scores.title} subtitle={t.scores.subtitle} />
 
       {scores.value && !visible && !isAdmin ? (
@@ -54,7 +54,7 @@ export default function ScoresPage() {
         <div className="space-y-6 px-4 pb-10">
           {TABS.length > 1 && <Tabs tabs={TABS} value={tab} onChange={setTab} small={TABS.length > 2} />}
           {scores.value && !visible && (
-            <p className="rounded-sticker border-3 border-ink bg-violet/20 px-4 py-3 text-sm text-ink">🔒 {t.scores.hiddenNote}</p>
+            <p className="rounded-sticker border-3 border-ink bg-cream/20 px-4 py-3 text-sm text-ink">🔒 {t.scores.hiddenNote}</p>
           )}
 
           {scores.value === null || shown.value === null ? (

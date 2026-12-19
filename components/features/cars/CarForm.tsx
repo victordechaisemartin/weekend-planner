@@ -100,7 +100,7 @@ export default function CarForm({
             <button
               type="button"
               onClick={() => setStops([...stops, ""])}
-              className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-xs font-bold text-ink shadow-sticker"
+              className="btn bg-sun px-4 py-2 text-xs"
             >
               {t.travel.addStop}
             </button>

@@ -96,7 +96,7 @@ export default function DashboardPage() {
         </Link>
         {weekend.lineup && (
           <Link href="/admin/lineup">
-            <Button variant="violet" fullWidth>
+            <Button variant="cream" fullWidth>
               {weekend.lineup.emoji} {t.dashboard.editLineup}
             </Button>
           </Link>
@@ -210,8 +210,8 @@ function LastNews({ dates }: { dates: string[] | undefined }) {
 /** Who still has something to sort out */
 function Missing({ rows }: { rows: GuestRow[] }) {
   const lists = [
-    { key: "travel", icon: <CarIcon size={16} />, say: t.dashboard.noTravel, variant: "sky" as const, who: (g: GuestRow) => isOn("/cars") && !g.travel },
-    { key: "bed", icon: <TentIcon size={16} />, say: t.dashboard.noBed, variant: "sky" as const, who: (g: GuestRow) => isOn("/sleeping") && !g.bed },
+    { key: "travel", icon: <CarIcon size={16} />, say: t.dashboard.noTravel, variant: "blush" as const, who: (g: GuestRow) => isOn("/cars") && !g.travel },
+    { key: "bed", icon: <TentIcon size={16} />, say: t.dashboard.noBed, variant: "blush" as const, who: (g: GuestRow) => isOn("/sleeping") && !g.bed },
     {
       key: "answer",
       icon: null,
@@ -236,7 +236,7 @@ function Missing({ rows }: { rows: GuestRow[] }) {
         <section
           key={key}
           className={`rounded-sticker border-3 border-ink p-4 shadow-sticker ${
-            variant === "tomato" ? "bg-tomato text-white" : "bg-sky text-ink"
+            variant === "tomato" ? "bg-tomato text-white" : "bg-blush text-ink"
           }`}
         >
           <h2 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold">

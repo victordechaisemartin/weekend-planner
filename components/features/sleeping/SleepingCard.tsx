@@ -1,10 +1,12 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 import { useState } from "react";
 import Mascot from "@/components/ui/Mascot";
 import ConfirmPanel from "@/components/ui/ConfirmPanel";
 import ManageButtons from "@/components/ui/ManageButtons";
-import PastelButton from "@/components/ui/PastelButton";
+
 import PeopleList from "@/components/ui/PeopleList";
 import { freeBeds, type Sleeper, type SleepingPlace } from "@/lib/data";
 import { t } from "@/lib/i18n";
@@ -13,13 +15,13 @@ import { cn } from "@/lib/utils";
 
 /** Card background and text colour by kind */
 const KIND_BG: Record<SleepingPlace["kind"], string> = {
-  tent: "bg-violet",
+  tent: "bg-cream",
   van: "bg-sun",
   room: "bg-white",
-  other: "bg-sky",
+  other: "bg-blush",
 };
 const KIND_TEXT: Record<SleepingPlace["kind"], string> = {
-  tent: "text-white",
+  tent: "text-ink",
   van: "text-ink",
   room: "text-ink",
   other: "text-ink",
@@ -64,7 +66,7 @@ export default function SleepingCard({
   const KindIcon = SLEEPING_ICON[place.kind];
   const bg = KIND_BG[place.kind];
   const textColor = KIND_TEXT[place.kind];
-  const subTextColor = place.kind === "tent" ? "text-white/70" : "text-ink/70";
+  const subTextColor = "text-ink/70";
 
   return (
     <article
@@ -158,21 +160,21 @@ export default function SleepingCard({
       {isInside && me ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={cn("text-sm font-semibold", textColor)}>{t.sleeping.inside}</p>
-          <PastelButton variant="violet" disabled={busy} onClick={() => onLeave(me)} className="px-5 text-xs">
+          <Button variant="cream" disabled={busy} onClick={() => onLeave(me)} className="px-5 text-xs">
             {t.sleeping.leave}
-          </PastelButton>
+          </Button>
         </div>
       ) : (
         free > 0 &&
         asking !== "move" && (
-          <PastelButton
+          <Button
             variant="sun"
             fullWidth
             disabled={busy || !me}
             onClick={() => (myPlace ? setAsking("move") : onJoin())}
           >
             {t.sleeping.join}
-          </PastelButton>
+          </Button>
         )
       )}
     </article>

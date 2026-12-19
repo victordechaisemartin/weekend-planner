@@ -1,7 +1,8 @@
 import { weekend } from "@/weekend.config";
 import { cn } from "@/lib/utils";
+import DropLetters from "./DropLetters";
 
-/** The event's name in the outlined festival lettering. */
+/** The event's name in the extruded Lammana style. */
 export default function EventTitle({
   as: Tag = "p",
   withEmoji = true,
@@ -12,15 +13,8 @@ export default function EventTitle({
   className?: string;
 }) {
   return (
-    <Tag
-      className={cn(
-        "uppercase leading-none font-[family-name:var(--font-lilita)]",
-        className
-      )}
-      style={{ WebkitTextStroke: "2px #2D2D2D", color: "white" }}
-    >
-      {weekend.name}
-      {withEmoji && ` ${weekend.emoji}`}
+    <Tag className={cn("extrude inline-block", className)}>
+      <DropLetters text={withEmoji ? `${weekend.name} ${weekend.emoji}` : weekend.name} />
     </Tag>
   );
 }

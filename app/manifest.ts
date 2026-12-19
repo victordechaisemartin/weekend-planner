@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: HOME,
     display: "standalone",
     orientation: "portrait",
-    background_color: "#FFF8F0",
-    theme_color: "#F4A7B9",
+    background_color: "#F5C3BC",
+    theme_color: "#EE5427",
     icons: [192, 512].flatMap((size) =>
       (["any", "maskable"] as const).map((purpose) => ({
         src: `/icon-${size}.png`,

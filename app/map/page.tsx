@@ -21,7 +21,7 @@ export default function MapPage() {
   const [tab, setTab] = useState<Tab | undefined>(TABS[0]?.value);
 
   return (
-    <div className="bg-sky">
+    <div className="bg-blush">
       <PageHeader
         title={t.map.title}
         subtitle={tab === "venue" ? weekend.place.name : t.map.subtitle}

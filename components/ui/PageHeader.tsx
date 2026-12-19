@@ -1,6 +1,6 @@
-import { weekend } from "@/weekend.config";
-import EventTitle from "./EventTitle";
 import { cn } from "@/lib/utils";
+import Display from "./Display";
+import Kicker from "./Kicker";
 
 type Props = {
   title: string;
@@ -10,19 +10,11 @@ type Props = {
 
 export default function PageHeader({ title, subtitle, className }: Props) {
   return (
-    <header className={cn("px-5 pt-8 pb-4", className)}>
-      <p className="flex items-center justify-center gap-2 mb-3 select-none">
-        <span className="text-2xl leading-none">{weekend.emoji}</span>
-        <EventTitle as="span" withEmoji={false} className="inline-block text-3xl" />
-      </p>
-      <h1 className="text-center text-2xl font-bold tracking-tight text-ink">
+    <header className={cn("mb-6 px-5 pt-8 pb-2 text-center", className)}>
+      <Display as="h1" size="lg" className="mb-1 text-[2.75rem]">
         {title}
-      </h1>
-      {subtitle && (
-        <p className="mt-1 text-center text-sm text-ink/50 font-medium">
-          {subtitle}
-        </p>
-      )}
+      </Display>
+      {subtitle && <Kicker className="mt-4">{subtitle}</Kicker>}
     </header>
   );
 }

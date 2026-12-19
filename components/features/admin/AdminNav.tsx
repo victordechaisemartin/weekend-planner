@@ -19,13 +19,12 @@ const TABS = [
   { label: t.admin.siteMap, href: "/admin/map" },
 ].filter(({ href }) => isOn(href));
 
-const tabCls = "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors";
+const tabCls = "px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-100";
 
 export default function AdminNav() {
   const pathname = usePathname();
   const nav = useRef<HTMLElement>(null);
 
-  // The tabs are wider than a phone: bring the current one into view.
   useEffect(() => {
     nav.current
       ?.querySelector('[aria-current="page"]')
@@ -33,7 +32,7 @@ export default function AdminNav() {
   }, [pathname]);
 
   return (
-    <nav ref={nav} aria-label={t.admin.label} className="relative overflow-x-auto border-b border-ink/10 bg-sky">
+    <nav ref={nav} aria-label={t.admin.label} className="relative overflow-x-auto border-b border-ink/10 bg-blush">
       <div className="flex gap-1 px-4 py-2 min-w-max">
         {TABS.map(({ href, label }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -44,7 +43,7 @@ export default function AdminNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 tabCls,
-                active ? "bg-sun text-ink border border-ink" : "text-ink/60 hover:text-ink"
+                active ? "bg-sun text-ink border-3 border-ink shadow-btn" : "text-ink/60 hover:text-ink hover:bg-cream"
               )}
             >
               {label}

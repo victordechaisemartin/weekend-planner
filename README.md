@@ -130,4 +130,4 @@ To mark your own copy as a template for others, go to its Settings on GitHub and
 
 ## Credits
 
-Logo font: [Lilita One](app/fonts/LilitaOne-LICENSE.txt), SIL Open Font License.
+Body and display font: [Archivo](https://fonts.google.com/specimen/Archivo) via Google Fonts, SIL Open Font License.

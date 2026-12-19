@@ -79,7 +79,7 @@ export default function AdminAnnouncementsPage() {
         <button
           type="submit"
           disabled={busy || !draft.message.trim()}
-          className="w-full rounded-full bg-sun border-2 border-ink py-3 text-sm font-bold text-ink transition-all active:scale-95 disabled:opacity-40"
+          className="btn w-full bg-sun py-3 text-sm"
         >
           {busy ? t.adminNews.posting : t.adminNews.post}
         </button>
@@ -168,7 +168,7 @@ function AnnouncementRow({
             <button
               type="submit"
               disabled={busy || !draft.message.trim()}
-              className={cn(pill, "bg-sky disabled:opacity-40")}
+              className={cn(pill, "bg-blush disabled:opacity-40")}
             >
               {t.common.save}
             </button>
@@ -306,7 +306,7 @@ function DinnerVoteAdmin({
       <button
         type="button"
         onClick={() => setShowForm(true)}
-        className="w-full rounded-full bg-violet/20 border border-ink px-4 py-2.5 text-center text-sm font-semibold text-ink"
+        className="btn w-full bg-cream px-4 py-2.5 text-center text-sm"
       >
         {t.dinnerVote.adminCreate}
       </button>
@@ -322,7 +322,7 @@ function DinnerVoteAdmin({
         value={question}
         placeholder={t.dinnerVote.questionLabel}
         onChange={(e) => setQuestion(e.target.value)}
-        className="w-full rounded-2xl border border-ink/20 bg-sky px-4 py-3 text-[16px] text-ink outline-none focus:border-sun focus:ring-2 focus:ring-sun/40"
+        className="w-full rounded-2xl border border-ink/20 bg-blush px-4 py-3 text-[16px] text-ink outline-none focus:border-sun focus:ring-2 focus:ring-sun/40"
       />
       <p className="text-xs font-semibold text-ink/60">{t.dinnerVote.optionsLabel}</p>
       {options.map((opt, i) => (
@@ -332,7 +332,7 @@ function DinnerVoteAdmin({
             required
             value={opt}
             onChange={(e) => setOptions(options.map((o, j) => (j === i ? e.target.value : o)))}
-            className="flex-1 rounded-2xl border border-ink/20 bg-sky px-4 py-2.5 text-[16px] text-ink outline-none focus:border-sun focus:ring-2 focus:ring-sun/40"
+            className="flex-1 rounded-2xl border border-ink/20 bg-blush px-4 py-2.5 text-[16px] text-ink outline-none focus:border-sun focus:ring-2 focus:ring-sun/40"
           />
           {options.length > DINNER_OPTIONS_MIN && (
             <button
@@ -393,7 +393,7 @@ function MessageField({
       onChange={(e) => onChange(e.target.value)}
       rows={4}
       // 16px keeps iPhones from zooming in on the field
-      className="w-full resize-none rounded-2xl border border-ink/20 bg-sky px-4 py-3 text-[16px] text-ink outline-none transition-colors focus:border-sun focus:ring-2 focus:ring-sun/40"
+      className="w-full resize-none rounded-2xl border border-ink/20 bg-blush px-4 py-3 text-[16px] text-ink outline-none transition-colors focus:border-sun focus:ring-2 focus:ring-sun/40"
     />
   );
 }

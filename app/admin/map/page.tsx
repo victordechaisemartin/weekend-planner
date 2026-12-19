@@ -86,7 +86,7 @@ export default function AdminMapPage() {
             type="button"
             disabled={busy}
             onClick={() => input.current?.click()}
-            className="press rounded-full border-3 border-ink bg-sun px-4 py-2 text-sm font-bold text-ink shadow-sticker disabled:opacity-40"
+            className="btn bg-sun px-4 py-2 text-sm"
           >
             {busy ? t.siteMap.preparing : picture ? t.siteMap.changePicture : t.siteMap.choosePicture}
           </button>
@@ -95,7 +95,7 @@ export default function AdminMapPage() {
               type="button"
               disabled={busy}
               onClick={() => setRemoving("picture")}
-              className="rounded-full border-3 border-ink bg-white px-4 py-2 text-sm font-bold text-ink hover:bg-sky disabled:opacity-40"
+              className="rounded-full border-3 border-ink bg-white px-4 py-2 text-sm font-bold text-ink hover:bg-blush disabled:opacity-40"
             >
               {t.siteMap.removePicture}
             </button>
@@ -121,7 +121,7 @@ export default function AdminMapPage() {
           <button
             type="button"
             onClick={() => setOpen(MIDDLE)}
-            className="press w-full rounded-full border-3 border-ink bg-sun py-2.5 text-sm font-bold text-ink shadow-sticker"
+            className="btn w-full bg-sun py-2.5 text-sm"
           >
             {t.siteMap.addPin}
           </button>

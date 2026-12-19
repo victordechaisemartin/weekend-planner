@@ -4,14 +4,18 @@ import Link from "next/link";
 import AnnouncementCard from "@/components/features/announcements/AnnouncementCard";
 import CountdownBanner from "@/components/features/announcements/CountdownBanner";
 import DinnerVoteCard from "@/components/features/announcements/DinnerVoteCard";
-import FlowerDivider from "@/components/ui/FlowerDivider";
+import Divider from "@/components/ui/Divider";
 import LoadFailed from "@/components/ui/LoadFailed";
 import PageHeader from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import Starburst from "@/components/ui/Starburst";
+import Kicker from "@/components/ui/Kicker";
+import Reveal from "@/components/ui/Reveal";
 import { data, type ReactionEmoji } from "@/lib/data";
 import { useLive, useSession } from "@/lib/data/hooks";
 import { explain, t } from "@/lib/i18n";
 import { isOn } from "@/lib/routes";
+import { weekend } from "@/weekend.config";
 
 export default function AnnouncementsPage() {
   const { isAdmin } = useSession();
@@ -42,24 +46,26 @@ export default function AnnouncementsPage() {
   const feed = news.value?.filter((a) => !a.pinned) ?? [];
 
   return (
-    <div className="min-h-screen bg-sky">
+    <div className="min-h-screen">
       {toast}
-      <PageHeader title={t.news.title} />
+      <PageHeader title={weekend.name} />
 
-      <div className="px-4 pb-10 space-y-4">
+      <div className="px-4 pb-10 space-y-6">
         {isAdmin && (
           <Link
             href="/admin/announcements"
-            className="block rounded-full bg-violet/20 border border-ink px-4 py-2.5 text-center text-sm font-semibold text-ink"
+            className="btn block bg-sun px-4 py-2.5 text-center text-sm"
           >
-            ⚙️ {t.news.manage}
+            {t.news.manage}
           </Link>
         )}
 
         <CountdownBanner />
 
         {dinnerVote.value && (
-          <DinnerVoteCard vote={dinnerVote.value} onVote={castVote} />
+          <Reveal>
+            <DinnerVoteCard vote={dinnerVote.value} onVote={castVote} />
+          </Reveal>
         )}
 
         <div className="flex gap-3">
@@ -76,34 +82,41 @@ export default function AnnouncementsPage() {
         {news.value === null && !news.failed && (
           <div className="space-y-4" aria-hidden>
             {[0, 1].map((i) => (
-              <div key={i} className="h-32 animate-pulse rounded-3xl bg-ink/10" />
+              <div key={i} className="h-32 animate-pulse rounded-sticker bg-ink/10" />
             ))}
           </div>
         )}
         {news.value === null && news.failed && <LoadFailed onRetry={news.reload} />}
 
-        {pinned.map((a) => (
-          <AnnouncementCard
-            key={a.id}
-            announcement={a}
-            variant="pinned"
-            onReact={(emoji, on) => react(a.id, emoji, on)}
-          />
+        {pinned.map((a, i) => (
+          <Reveal key={a.id} delay={i * 60}>
+            <AnnouncementCard
+              announcement={a}
+              variant="pinned"
+              onReact={(emoji, on) => react(a.id, emoji, on)}
+            />
+          </Reveal>
         ))}
 
-        {pinned.length > 0 && feed.length > 0 && <FlowerDivider className="my-2" />}
+        {pinned.length > 0 && feed.length > 0 && <Divider className="my-2" />}
 
         {feed.map((a, i) => (
-          <AnnouncementCard
-            key={a.id}
-            announcement={a}
-            variant={i % 2 === 0 ? "lavender" : "mint"}
-            onReact={(emoji, on) => react(a.id, emoji, on)}
-          />
+          <Reveal key={a.id} delay={i * 60}>
+            <AnnouncementCard
+              announcement={a}
+              variant={i % 2 === 0 ? "plain" : "alt"}
+              onReact={(emoji, on) => react(a.id, emoji, on)}
+            />
+          </Reveal>
         ))}
 
         {news.value?.length === 0 && (
-          <p className="py-16 text-center text-sm text-ink/60">{t.news.empty}</p>
+          <div className="py-12 text-center space-y-3">
+            <div className="flex justify-center">
+              <Starburst size={48} fill="#F6C445" />
+            </div>
+            <p className="text-sm text-ink/60">{t.news.empty}</p>
+          </div>
         )}
       </div>
     </div>
@@ -120,14 +133,15 @@ function Stat({
   detail?: string | null;
 }) {
   return (
-    <div className="flex-1 bg-white rounded-sticker border-2 border-ink p-4 text-center">
-      <p className="text-3xl font-black text-ink tabular-nums">{value ?? "—"}</p>
+    <div className="flex-1 bg-cream rounded-sticker border-3 border-tomato p-4 text-center shadow-sticker">
+      <p className="text-3xl font-black text-tomato tabular-nums"
+        style={{ fontVariationSettings: '"wdth" 100, "wght" 900' }}>
+        {value ?? "—"}
+      </p>
       {detail && (
         <p className="text-[11px] font-semibold text-ink/60 leading-none mt-0.5">{detail}</p>
       )}
-      <p className="text-[10px] font-extrabold uppercase tracking-widest text-ink/60 mt-1">
-        {label}
-      </p>
+      <Kicker className="mt-1 block text-center">{label}</Kicker>
     </div>
   );
 }

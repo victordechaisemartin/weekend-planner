@@ -129,8 +129,8 @@ function PointsForm({ scores: { teams, categories }, changes }: { scores: Scores
               aria-pressed={amount === String(preset)}
               onClick={() => setAmount(String(preset))}
               className={cn(
-                "min-w-16 flex-1 rounded-full border px-3 py-2.5 text-sm font-bold text-ink",
-                amount === String(preset) ? "border-sun bg-sun" : "border-ink/20 bg-white"
+                "min-w-16 flex-1 px-3 py-2.5 text-sm",
+                amount === String(preset) ? "btn bg-sun" : "btn-off"
               )}
             >
               {t.scores.points(preset)}

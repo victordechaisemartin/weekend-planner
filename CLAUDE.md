@@ -66,6 +66,58 @@ for the changed rows and check that there is one.
 
 ## Design
 
-- Sky `#BFE3FF`, ink `#1A1A2E`, sun `#FFD23F`, tomato `#D2381C`, violet `#7B5CFF`, white
-- Event name: `EventTitle` component (Lilita One, white with an ink outline)
-- Pill-shaped buttons, soft rounded cards, sticker shadows (`shadow-sticker`)
+**Lammana direction** (replaces Toybox).
+
+### Palette
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `blush` | `#F5C3BC` | Page background |
+| `cream` | `#FDEBD3` | Background blobs, calm cards |
+| `sun` | `#F6C445` | Titles, starbursts, marquee, selected state |
+| `tomato` | `#EE5427` | Title bands, extrusions, hard shadows, borders |
+| `brick` | `#B8300E` | Small coloured labels, links |
+| `ink` | `#3D1C10` | Body text, button borders, bottom bar |
+| white | `#FFFFFF` | Buttons at rest, cards |
+
+**Contrast rules:** body text is always ink. Brick only for small text on white or ink, or 24 px+ on sun and blush. Tomato on sun, tomato on blush, and sun on blush are only for huge decorative titles with an extrusion — never for text people must read.
+
+### Typography
+
+One variable font: **Archivo** (wdth 62–125, wght 100–900).
+
+- **Titles (`.extrude`):** width 125, weight 900, uppercase, tight leading, sun fill with a stepped tomato text-shadow extrusion (1 px to 8 px on the diagonal) and a 1 px tomato `-webkit-text-stroke`.
+- **Labels outside boxes (`.kicker`):** width 62, weight 700, uppercase, brick on blush.
+- **Body:** width 100, weight 500 and 700, ink.
+
+Bagel Fat One, Lilita One and Nunito are removed.
+
+### Layout
+
+- Blush page with 2–3 large cream rounded blobs fixed in the corners (`Blobs` component, `aria-hidden`).
+- Sun marquee at the top with tomato text and icons scrolling left (`Marquee` component).
+- Full-bleed tomato band for each page header: page title in Display (sun + `.extrude`), subtitle as a Kicker in cream.
+- White or cream cards with a 3 px tomato border and a hard tomato shadow (`shadow-sticker`). At most one sun card per screen.
+- Starbursts (`Starburst` component) for numbers and main actions.
+
+### Buttons
+
+- **Rest:** white, 3 px ink border, `shadow-btn` (4 px tomato hard shadow).
+- **Hover:** translate −2 px, `shadow-btn-hover` (6 px).
+- **Press:** bg-sun, translate +3 px, `shadow-sticker-press`, scale 0.97.
+- **Selected** (active tab, checked choice): stays sun.
+- **Main action:** a tomato Starburst with ink kicker text.
+- **Danger:** white + brick border at rest, brick fill on press.
+
+### Shared components
+
+`EventTitle`, `Button`, `Sticker`, `Chip`, icons, and `Mascot` are kept and recoloured. New primitives: `Display` (extruded heading, sizes md/lg/xl), `Kicker` (condensed uppercase label), `Starburst` (SVG burst, fill + optional tomato outline, slot for content), `Marquee` (sun band, scrolling tomato text), `Blobs` (cream background shapes), `Reveal` (spring entrance animation).
+
+### Animations
+
+- Cards enter by rising 16 px with a spring (`Reveal`), staggered 60 ms.
+- Starbursts spin once every 40 s, faster on hover.
+- Display extrusion animates from 0 to 8 px on first appearance.
+- Countdown digits slide up when they change.
+- Pages transition with View Transitions (old page slides down, new one rises, 250 ms).
+- No gradients, no blur. **Everything stops under `prefers-reduced-motion`.**

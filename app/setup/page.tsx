@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 /** Shown only when one of the two database keys is missing. */
 export default function SetupPage() {
   return (
-    <div className="min-h-screen bg-sky px-4 py-12">
+    <div className="min-h-screen bg-blush px-4 py-12">
       <div className="max-w-sm mx-auto space-y-6">
         <div className="flex flex-col items-center gap-2">
           <Mascot size={56} awake />

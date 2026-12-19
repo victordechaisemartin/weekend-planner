@@ -6,7 +6,7 @@ import { TrophyIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import EntryRow from "./EntryRow";
 
-const PODIUM_BG = ["bg-sun", "bg-white", "bg-sky"];
+const PODIUM_BG = ["bg-sun", "bg-white", "bg-blush"];
 const HEIGHTS = ["min-h-36", "min-h-28", "min-h-24"];
 
 /** Podium, other teams and history */

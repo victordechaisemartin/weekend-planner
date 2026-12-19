@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils";
 
-type Color = "sun" | "tomato" | "violet" | "white" | "sky";
+type Color = "sun" | "tomato" | "cream" | "white" | "blush";
 
 const colors: Record<Color, string> = {
   sun: "bg-sun",
   tomato: "bg-tomato",
-  violet: "bg-violet",
+  cream: "bg-cream",
   white: "bg-white",
-  sky: "bg-sky",
+  blush: "bg-blush",
 };
 
 type Props = {

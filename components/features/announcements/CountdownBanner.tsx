@@ -5,6 +5,8 @@ import { locale, t } from "@/lib/i18n";
 import { useEventStart } from "@/lib/useEventStart";
 import { formatDate, formatTime } from "@/lib/weekend";
 import { weekend } from "@/weekend.config";
+import Starburst from "@/components/ui/Starburst";
+import Kicker from "@/components/ui/Kicker";
 
 type Slot = { value: number; label: string };
 
@@ -18,9 +20,24 @@ function slotsFor(ms: number): Slot[] {
   ];
 }
 
+function DigitSlot({ value, label }: Slot) {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <Starburst size={72} fill="#F6C445" outline>
+        <span
+          className="font-black text-ink tabular-nums text-2xl leading-none"
+          style={{ fontVariationSettings: '"wdth" 125, "wght" 900' }}
+        >
+          {String(value).padStart(2, "0")}
+        </span>
+      </Starburst>
+      <Kicker>{label}</Kicker>
+    </div>
+  );
+}
+
 export default function CountdownBanner() {
   const startsAt = useEventStart();
-  // Starts at zero so that the server and the browser draw the same thing.
   const [slots, setSlots] = useState<Slot[]>(() => slotsFor(0));
 
   useEffect(() => {
@@ -32,33 +49,14 @@ export default function CountdownBanner() {
 
   const event = { ...weekend, startsAt };
   return (
-    <div className="relative rounded-3xl border-2 border-dashed border-sun/70 bg-white/70 px-5 py-5 text-center">
-      {["top-2 left-3", "top-2 right-3", "bottom-2 left-3", "bottom-2 right-3"].map((pos) => (
-        <span key={pos} className={`absolute ${pos} text-sm select-none`} aria-hidden>
-          {weekend.emoji}
-        </span>
-      ))}
-
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/60 mb-3">
-        {t.news.countdown}
-      </p>
-
-      <div className="flex justify-center gap-3">
-        {slots.map(({ value, label }) => (
-          <div key={label} className="flex flex-col items-center gap-1">
-            <div className="w-16 rounded-2xl bg-sun/30 py-2.5">
-              <span className="block text-2xl font-extrabold text-ink tabular-nums leading-none">
-                {String(value).padStart(2, "0")}
-              </span>
-            </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink/60">
-              {label}
-            </span>
-          </div>
+    <div className="text-center space-y-3">
+      <Kicker className="block text-center">{t.news.countdown}</Kicker>
+      <div className="flex justify-center gap-4">
+        {slots.map((slot) => (
+          <DigitSlot key={slot.label} {...slot} />
         ))}
       </div>
-
-      <p className="mt-3 text-[11px] text-ink/60 font-medium">
+      <p className="text-xs text-ink/70 font-medium">
         {formatDate(event, locale)} · {formatTime(event, locale)}
       </p>
     </div>

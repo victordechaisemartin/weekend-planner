@@ -5,12 +5,12 @@ import { shortDateTime, t } from "@/lib/i18n";
 import { parseMessage, type MessageLine } from "@/lib/message";
 import { cn } from "@/lib/utils";
 
-type Variant = "pinned" | "lavender" | "mint";
+type Variant = "pinned" | "plain" | "alt";
 
 const cardStyles: Record<Variant, string> = {
-  pinned: "bg-sun border-sun/70",
-  lavender: "bg-violet/15 border-violet/30",
-  mint: "bg-white border-ink/10",
+  pinned: "bg-sun border-tomato shadow-sticker",
+  plain: "bg-white border-tomato shadow-sticker",
+  alt: "bg-cream border-tomato shadow-sticker",
 };
 
 function Line({ line }: { line: MessageLine }) {
@@ -39,9 +39,9 @@ type Props = {
 
 export default function AnnouncementCard({ announcement, variant, onReact }: Props) {
   return (
-    <article className={cn("relative rounded-3xl border p-5 space-y-3", cardStyles[variant])}>
+    <article className={cn("relative rounded-sticker border-3 p-5 space-y-3", cardStyles[variant])}>
       {variant === "pinned" && (
-        <span role="img" aria-label={t.news.pinned} className="absolute top-4 right-4 text-lg leading-none select-none">
+        <span role="img" aria-label={t.news.pinned} className="absolute top-4 right-4 text-tomato text-lg leading-none select-none">
           ★
         </span>
       )}
@@ -65,9 +65,9 @@ export default function AnnouncementCard({ announcement, variant, onReact }: Pro
             aria-pressed={mine}
             aria-label={`${t.news.react(emoji)} (${count})`}
             className={cn(
-              "flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold text-ink",
+              "flex items-center gap-1 rounded-full border-3 px-3 py-1.5 text-xs font-semibold text-ink",
               "transition-all duration-100 hover:scale-110 active:scale-95",
-              mine ? "border-ink/60 bg-white" : "border-ink/20 bg-white/60"
+              mine ? "border-ink bg-sun" : "border-tomato/40 bg-white"
             )}
           >
             <span>{emoji}</span>

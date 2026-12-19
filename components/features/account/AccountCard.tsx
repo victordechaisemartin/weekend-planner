@@ -15,7 +15,7 @@ export default function AccountCard({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-sky pb-20">
+    <div className="min-h-screen bg-blush pb-20">
       <div className="max-w-sm mx-auto px-4 pt-10 pb-6 flex flex-col items-center gap-2">
         <Mascot size={56} awake />
         <EventTitle className="font-display text-3xl text-ink text-center" />
